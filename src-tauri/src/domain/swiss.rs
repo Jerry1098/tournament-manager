@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use chrono::Utc;
 use rand::seq::SliceRandom;
 use rand_chacha::ChaCha8Rng;
-use rand::SeedableRng;
+use rand::{Rng, SeedableRng};
 
 use crate::domain::model::{BYE, Match, MatchStatus, Phase, Round, TableConfig, Tournament};
 
@@ -26,10 +26,6 @@ fn make_match(round_index: u32, a: &str, b: &str, table_id: Option<String>) -> M
         paused_at: None,
         paused_elapsed_seconds: 0,
     }
-}
-
-fn pair_key(a: &str, b: &str) -> (String, String) {
-    if a <= b { (a.to_string(), b.to_string()) } else { (b.to_string(), a.to_string()) }
 }
 
 /// Per-team target games per category for a team that plays `total_games` non-bye matches.
@@ -77,156 +73,166 @@ pub fn calculate_category_targets(total_games: u32, tables: &[TableConfig]) -> H
     result
 }
 
-/// Generate one pairing pass: each team plays once (or gets a bye for odd counts).
-fn generate_pass(
-    team_ids: &[String],
-    history: &HashSet<(String, String)>,
-    bye_counts: &HashMap<String, usize>,
-    rng: &mut ChaCha8Rng,
-) -> Vec<(String, String)> {
-    let mut pool: Vec<String> = team_ids.to_vec();
-    pool.shuffle(rng);
+/// Generate all group-phase pairings so that every team gets exactly `games` results.
+///
+/// No pairing repeats until every team has met every other team. Byes are only used
+/// when both the team count and `games` are odd (the total can't be split into pairs
+/// then): exactly one team gets a single bye.
+fn generate_pairings(team_ids: &[String], games: u32, rng: &mut ChaCha8Rng) -> Vec<(String, String)> {
+    let n = team_ids.len();
+    if n < 2 { return Vec::new(); }
 
-    let bye_team: Option<String> = if pool.len() % 2 == 1 {
-        let candidate = pool.iter()
-            .min_by_key(|id| bye_counts.get(*id).copied().unwrap_or(0))
-            .cloned();
-        if let Some(ref id) = candidate { pool.retain(|x| x != id); }
-        candidate
-    } else {
-        None
-    };
+    let mut ids: Vec<&String> = team_ids.iter().collect();
+    ids.shuffle(rng);
 
-    let mut paired: HashSet<String> = HashSet::new();
-    let mut pairs: Vec<(String, String)> = Vec::new();
+    let mut pairs: Vec<(usize, usize)> = Vec::new();
+    let mut bye: Option<usize> = None;
+    let mut left = games as usize;
 
-    for i in 0..pool.len() {
-        if paired.contains(&pool[i]) { continue; }
-        let a = &pool[i];
+    while left > 0 {
+        // One full round-robin is n-1 games per team; repeat only if more are requested.
+        let take = left.min(n - 1);
+        left -= take;
 
-        let partner = pool[i + 1..]
-            .iter()
-            .filter(|b| !paired.contains(*b))
-            .find(|b| !history.contains(&pair_key(a, b)))
-            .or_else(|| pool[i + 1..].iter().find(|b| !paired.contains(*b)))
-            .cloned();
-
-        if let Some(b) = partner {
-            paired.insert(a.clone());
-            paired.insert(b.clone());
-            pairs.push((a.clone(), b.clone()));
+        if n % 2 == 0 {
+            // Circle method: n-1 disjoint perfect matchings, pick `take` of them.
+            let mut passes: Vec<usize> = (0..n - 1).collect();
+            passes.shuffle(rng);
+            for &p in &passes[..take] {
+                pairs.push((p, n - 1));
+                for k in 1..n / 2 {
+                    pairs.push(((p + k) % (n - 1), (p + n - 1 - k) % (n - 1)));
+                }
+            }
+        } else {
+            // Teams on a circle: pairing everyone with the team `d` seats away gives
+            // each team 2 games, and different distances never share a pairing.
+            let mut distances: Vec<usize> = (1..=n / 2).collect();
+            if take % 2 == 1 {
+                // Odd game: pair neighbours (distance 1); the last seat is left over.
+                distances.remove(0);
+                pairs.extend((0..n / 2).map(|k| (2 * k, 2 * k + 1)));
+                bye = Some(n - 1);
+            }
+            distances.shuffle(rng);
+            for &d in &distances[..take / 2] {
+                pairs.extend((0..n).map(|i| (i, (i + d) % n)));
+            }
         }
     }
 
-    if let Some(bye_id) = bye_team {
-        pairs.push((bye_id, BYE.to_string()));
+    let mut out: Vec<(String, String)> = pairs.into_iter()
+        .map(|(a, b)| (ids[a].clone(), ids[b].clone()))
+        .collect();
+    if let Some(i) = bye {
+        out.push((ids[i].clone(), BYE.to_string()));
     }
-
-    pairs
+    out
 }
 
-/// Try to assign a category to every non-bye match such that each team's
-/// per-category count exactly matches their proportional target.
+/// Assign a table category to every non-bye match.
 ///
-/// Algorithm: most-constrained-first greedy.
-///   1. Find the unassigned match with the fewest valid categories.
-///   2. Among valid categories for that match, pick the one with the smallest
-///      global remaining quota (most globally constrained).
-///   3. Assign, decrement quotas, repeat.
+/// `slack` None: every team hits its proportional target exactly, so teams with the
+/// same number of games play the same category mix. Some(s): each team's count may be
+/// its proportional share rounded down or up, plus or minus `s` further games.
 ///
-/// Returns None if no valid complete assignment exists.
+/// Min-conflicts local search: start random, then repeatedly take a team outside its
+/// limits and move one of its matches to the category that reduces the violation most.
+/// Returns None if no valid assignment was found.
 fn try_assign_categories(
     all_pairs: &[(String, String)],
     tables: &[TableConfig],
+    slack: Option<i32>,
     rng: &mut ChaCha8Rng,
 ) -> Option<Vec<Option<String>>> {
-    // Ordered unique categories
-    let cats: Vec<String> = {
-        let mut seen = HashSet::new();
-        tables.iter()
-            .filter_map(|t| if seen.insert(t.category.clone()) { Some(t.category.clone()) } else { None })
-            .collect()
-    };
+    let mut cats: Vec<String> = tables.iter().map(|t| t.category.clone()).collect();
+    cats.sort();
+    cats.dedup();
+    let k = cats.len();
+    if k == 0 { return Some(vec![None; all_pairs.len()]); }
 
-    if cats.is_empty() {
-        return Some(vec![None; all_pairs.len()]);
+    // Index teams and collect each team's matches
+    let mut team_idx: HashMap<&str, usize> = HashMap::new();
+    let mut team_matches: Vec<Vec<usize>> = Vec::new();
+    let mut ends: Vec<Option<(usize, usize)>> = Vec::with_capacity(all_pairs.len());
+    for (mi, (a, b)) in all_pairs.iter().enumerate() {
+        if b == BYE { ends.push(None); continue; }
+        let mut idx = |id| {
+            let next = team_matches.len();
+            let i = *team_idx.entry(id).or_insert(next);
+            if i == next { team_matches.push(Vec::new()); }
+            team_matches[i].push(mi);
+            i
+        };
+        ends.push(Some((idx(a.as_str()), idx(b.as_str()))));
     }
 
-    // Actual non-bye game count per team
-    let mut game_counts: HashMap<String, u32> = HashMap::new();
-    for (a, b) in all_pairs {
-        if b != BYE {
-            *game_counts.entry(a.clone()).or_default() += 1;
-            *game_counts.entry(b.clone()).or_default() += 1;
+    // Allowed games per team and category, as (min, max)
+    let limits: Vec<Vec<(i32, i32)>> = team_matches.iter().map(|ms| {
+        let targets = calculate_category_targets(ms.len() as u32, tables);
+        cats.iter().map(|c| {
+            let Some(slack) = slack else { return (targets[c] as i32, targets[c] as i32) };
+            let share = ms.len() * tables.iter().filter(|t| &t.category == c).count();
+            ((share / tables.len()) as i32 - slack, share.div_ceil(tables.len()) as i32 + slack)
+        }).collect()
+    }).collect();
+
+    // Every match uses up two team slots, so if all teams have a fixed count for a
+    // category, an odd total can never work.
+    if (0..k).any(|c| {
+        limits.iter().all(|l| l[c].0 == l[c].1) && limits.iter().map(|l| l[c].0).sum::<i32>() % 2 != 0
+    }) {
+        return None;
+    }
+
+    let mut assigned: Vec<usize> = ends.iter().map(|_| rng.gen_range(0..k)).collect();
+    let mut counts = vec![vec![0i32; k]; team_matches.len()];
+    for (mi, e) in ends.iter().enumerate() {
+        if let Some((a, b)) = *e {
+            counts[a][assigned[mi]] += 1;
+            counts[b][assigned[mi]] += 1;
         }
     }
+    let off = |v: i32, (lo, hi): (i32, i32)| (lo - v).max(v - hi).max(0);
 
-    // Per-team remaining quota (based on actual game count)
-    let mut remaining: HashMap<String, HashMap<String, i32>> = game_counts.iter()
-        .map(|(team, &count)| {
-            let targets = calculate_category_targets(count, tables);
-            (team.clone(), targets.into_iter().map(|(c, v)| (c, v as i32)).collect())
-        })
-        .collect();
-
-    let mut assignments: Vec<Option<String>> = vec![None; all_pairs.len()];
-
-    // Collect non-bye match indices and shuffle for randomized tie-breaking
-    let mut unassigned: Vec<usize> = all_pairs.iter().enumerate()
-        .filter(|(_, (_, b))| b != BYE)
-        .map(|(i, _)| i)
-        .collect();
-    unassigned.shuffle(rng);
-
-    while !unassigned.is_empty() {
-        // Most-constrained match: fewest valid categories
-        let pos = unassigned.iter().enumerate()
-            .min_by_key(|(_, &idx)| {
-                let (a, b) = &all_pairs[idx];
-                cats.iter()
-                    .filter(|cat| {
-                        remaining.get(a).and_then(|m| m.get(*cat)).copied().unwrap_or(0) > 0
-                        && remaining.get(b).and_then(|m| m.get(*cat)).copied().unwrap_or(0) > 0
-                    })
-                    .count()
-            })
-            .map(|(pos, _)| pos)?;
-
-        let match_idx = unassigned.remove(pos);
-        let (a, b) = &all_pairs[match_idx];
-
-        let valid: Vec<String> = cats.iter()
-            .filter(|cat| {
-                remaining.get(a).and_then(|m| m.get(*cat)).copied().unwrap_or(0) > 0
-                && remaining.get(b).and_then(|m| m.get(*cat)).copied().unwrap_or(0) > 0
-            })
-            .cloned()
+    // ponytail: capped local search; raise the budget if large fields fail to balance
+    for _ in 0..all_pairs.len() * 100 {
+        let bad: Vec<usize> = (0..counts.len())
+            .filter(|&t| (0..k).any(|c| off(counts[t][c], limits[t][c]) > 0))
             .collect();
+        let Some(&team) = bad.choose(rng) else {
+            return Some(ends.iter().zip(&assigned)
+                .map(|(e, &c)| e.map(|_| cats[c].clone()))
+                .collect());
+        };
 
-        if valid.is_empty() { return None; }
-
-        // Among valid choices, prefer the globally most-constrained category
-        // (smallest total remaining across all teams)
-        let chosen = valid.iter()
-            .min_by_key(|cat| {
-                remaining.values()
-                    .map(|m| m.get(*cat).copied().unwrap_or(0))
-                    .sum::<i32>()
-            })
-            .cloned()
-            .unwrap();
-
-        *remaining.get_mut(a).unwrap().get_mut(&chosen).unwrap() -= 1;
-        *remaining.get_mut(b).unwrap().get_mut(&chosen).unwrap() -= 1;
-        assignments[match_idx] = Some(chosen);
+        // Best move among this team's matches; random tie-breaks, plus an occasional
+        // random move to escape dead ends.
+        let mut moves: Vec<(i32, usize, usize)> = Vec::new();
+        for &mi in &team_matches[team] {
+            let (a, b) = ends[mi].unwrap();
+            let from = assigned[mi];
+            for to in (0..k).filter(|&c| c != from) {
+                let delta: i32 = [a, b].iter().map(|&t| {
+                    off(counts[t][from] - 1, limits[t][from]) - off(counts[t][from], limits[t][from])
+                        + off(counts[t][to] + 1, limits[t][to]) - off(counts[t][to], limits[t][to])
+                }).sum();
+                moves.push((delta, mi, to));
+            }
+        }
+        if !rng.gen_bool(0.05) {
+            let best = moves.iter().map(|m| m.0).min()?;
+            moves.retain(|m| m.0 == best);
+        }
+        let &(_, mi, to) = moves.choose(rng)?;
+        let (a, b) = ends[mi].unwrap();
+        for t in [a, b] {
+            counts[t][assigned[mi]] -= 1;
+            counts[t][to] += 1;
+        }
+        assigned[mi] = to;
     }
-
-    // All quotas must be fully consumed
-    for cat_map in remaining.values() {
-        if cat_map.values().any(|&v| v != 0) { return None; }
-    }
-
-    Some(assignments)
+    None
 }
 
 /// Batch pairs (with pre-assigned categories) into scheduling rounds.
@@ -237,8 +243,6 @@ fn batch_into_rounds(
     assignments: &[Option<String>],
     tables: &[TableConfig],
 ) -> Vec<Round> {
-    let n_tables = tables.len().max(1);
-
     let mut pending: Vec<(String, String, Option<String>)> = all_pairs.iter().zip(assignments)
         .map(|((a, b), cat)| (a.clone(), b.clone(), cat.clone()))
         .collect();
@@ -263,7 +267,7 @@ fn batch_into_rounds(
                 continue;
             }
 
-            if used_teams.contains(&a) || used_teams.contains(&b) || slot.len() >= n_tables {
+            if used_teams.contains(&a) || used_teams.contains(&b) {
                 deferred.push((a, b, cat));
                 continue;
             }
@@ -314,101 +318,45 @@ fn batch_into_rounds(
     rounds
 }
 
-/// One attempt to generate a complete balanced schedule for `total_games` matches per team.
-fn try_generate_schedule(
-    t: &Tournament,
-    total_games: u32,
-    rng: &mut ChaCha8Rng,
-) -> Option<Vec<Round>> {
-    let team_ids: Vec<String> = t.teams.iter().map(|tm| tm.id.clone()).collect();
-
-    let mut all_pairs: Vec<(String, String)> = Vec::new();
-    let mut history: HashSet<(String, String)> = HashSet::new();
-    let mut bye_counts: HashMap<String, usize> = HashMap::new();
-
-    for _ in 0..total_games {
-        let pass = generate_pass(&team_ids, &history, &bye_counts, rng);
-        for (a, b) in &pass {
-            history.insert(pair_key(a, b));
-            if b == BYE { *bye_counts.entry(a.clone()).or_insert(0) += 1; }
-        }
-        all_pairs.extend(pass);
-    }
-
-    let assignments = if t.config.tables.is_empty() {
-        vec![None; all_pairs.len()]
-    } else {
-        try_assign_categories(&all_pairs, &t.config.tables, rng)?
-    };
-
-    Some(batch_into_rounds(&all_pairs, &assignments, &t.config.tables))
-}
-
-/// Generate the complete group-phase schedule with exact per-category balance.
+/// Generate the complete group-phase schedule.
 ///
-/// Strategy:
-///   For each `total_games` in `[swiss_rounds, swiss_rounds + max_round_extension]`:
-///     Try `schedule_attempts` seeded variants. Collect all successes and pick the
-///     one with the fewest scheduling rounds (most efficient time-slot packing).
-///   If all budgets exhausted, fall back to a schedule without category balance.
+/// Every team gets exactly `swiss_rounds` games. Category balance is tried from strict
+/// to loose: same category mix for every team, then the proportional share rounded
+/// either way, then one game more off (e.g. 7 teams with 2 games on 1:1 tables can't
+/// all play 1+1). Only if none of that works is the game count raised, by at most
+/// `max_round_extension`. Per step, `schedule_attempts` seeded candidates are generated
+/// and the one needing the fewest scheduling rounds wins.
 pub fn generate_full_schedule(t: &mut Tournament) {
-    let base = t.config.swiss_rounds;
-    let max_extra = t.config.max_round_extension;
-    let attempts = t.config.schedule_attempts.max(1) as u64;
+    let team_ids: Vec<String> = t.teams.iter().map(|tm| tm.id.clone()).collect();
+    let tables = &t.config.tables;
+    let mut rng = ChaCha8Rng::seed_from_u64(t.config.random_seed);
+    let mut best: Option<Vec<Round>> = None;
 
-    for extra in 0..=max_extra {
-        let total_games = base + extra;
-        let mut best: Option<Vec<Round>> = None;
-
-        for attempt in 0..attempts {
-            let seed = t.config.random_seed
-                .wrapping_add(attempt.wrapping_mul(0x9e37_79b9_7f4a_7c15))
-                .wrapping_add((extra as u64).wrapping_mul(0x6c62_272e_07bb_0142));
-            let mut rng = ChaCha8Rng::seed_from_u64(seed);
-
-            if let Some(rounds) = try_generate_schedule(t, total_games, &mut rng) {
-                // Keep the candidate with the fewest scheduling rounds; ties favour
-                // the lower attempt index so the result remains deterministic.
-                if best.as_ref().map_or(true, |b| rounds.len() < b.len()) {
+    'search: for extra in 0..=t.config.max_round_extension {
+        for slack in [None, Some(0), Some(1)] {
+            for _ in 0..t.config.schedule_attempts.max(1) {
+                let pairs = generate_pairings(&team_ids, t.config.swiss_rounds + extra, &mut rng);
+                let Some(cats) = try_assign_categories(&pairs, tables, slack, &mut rng) else { continue };
+                let rounds = batch_into_rounds(&pairs, &cats, tables);
+                if best.as_ref().is_none_or(|b| rounds.len() < b.len()) {
                     best = Some(rounds);
                 }
+                // Every table busy in every round: can't get any shorter.
+                let games = pairs.iter().filter(|(_, b)| b != BYE).count();
+                if best.as_ref().is_some_and(|b| b.len() <= games.div_ceil(tables.len().max(1))) {
+                    break 'search;
+                }
             }
-        }
-
-        if let Some(rounds) = best {
-            t.rounds = rounds;
-            t.phase = Phase::Group;
-            return;
+            if best.is_some() { break 'search; }
         }
     }
 
-    // Fallback: generate without category balance (should rarely be reached)
-    let mut rng = ChaCha8Rng::seed_from_u64(t.config.random_seed);
-    let rounds = try_generate_schedule(t, base, &mut rng)
-        .unwrap_or_else(|| generate_fallback(t, base, &mut rng));
-    t.rounds = rounds;
+    // Last resort: right number of games, categories ignored.
+    t.rounds = best.unwrap_or_else(|| {
+        let pairs = generate_pairings(&team_ids, t.config.swiss_rounds, &mut rng);
+        batch_into_rounds(&pairs, &vec![None; pairs.len()], tables)
+    });
     t.phase = Phase::Group;
-}
-
-/// Last-resort fallback: generate schedule ignoring category balance.
-fn generate_fallback(t: &Tournament, total_games: u32, rng: &mut ChaCha8Rng) -> Vec<Round> {
-    let team_ids: Vec<String> = t.teams.iter().map(|tm| tm.id.clone()).collect();
-
-    let mut all_pairs: Vec<(String, String)> = Vec::new();
-    let mut history: HashSet<(String, String)> = HashSet::new();
-    let mut bye_counts: HashMap<String, usize> = HashMap::new();
-
-    for _ in 0..total_games {
-        let pass = generate_pass(&team_ids, &history, &bye_counts, rng);
-        for (a, b) in &pass {
-            history.insert(pair_key(a, b));
-            if b == BYE { *bye_counts.entry(a.clone()).or_insert(0) += 1; }
-        }
-        all_pairs.extend(pass);
-    }
-
-    let assignments = vec![None; all_pairs.len()];
-    batch_into_rounds(&all_pairs, &assignments, &t.config.tables)
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -517,15 +465,15 @@ mod tests {
     }
 
     #[test]
-    fn odd_team_count_produces_byes() {
+    fn odd_team_count_with_even_games_needs_no_byes() {
         let mut t = make_tournament(7, 0, 2, 4);
         generate_full_schedule(&mut t);
         let bye_count = t.rounds.iter()
             .flat_map(|r| r.matches.iter())
             .filter(|m| m.status == MatchStatus::Bye)
             .count();
-        // 7 teams with 4 passes → 4 byes
-        assert_eq!(bye_count, 4);
+        // 7 × 4 games split evenly into pairs → nobody needs a bye
+        assert_eq!(bye_count, 0);
     }
 
     #[test]
@@ -685,6 +633,44 @@ mod tests {
             let targets = calculate_category_targets(total, &tables);
             let sum: u32 = targets.values().sum();
             assert_eq!(sum, total, "targets sum {sum} != {total} for {tables:?}");
+        }
+    }
+
+    #[test]
+    fn exact_game_count_and_no_avoidable_rematches() {
+        for n in 2..=20usize {
+            for games in 1..=6u32 {
+                for seed in 0..5 {
+                    // Alternate 3:3 and 5:1 indoor/outdoor tables
+                    let mut t = make_tournament(n, seed, 6, games);
+                    if seed % 2 == 1 {
+                        for tbl in &mut t.config.tables[3..5] { tbl.category = "indoor".into(); }
+                    }
+                    generate_full_schedule(&mut t);
+                    let label = format!("n={n} games={games} seed={seed}");
+
+                    let mut results: HashMap<&str, u32> = HashMap::new();
+                    let mut met: HashMap<(&str, &str), u32> = HashMap::new();
+                    let mut byes = 0;
+                    for round in &t.rounds {
+                        let mut tables = HashSet::new();
+                        for m in &round.matches {
+                            let (a, b) = (m.team_a.as_str(), m.team_b.as_str());
+                            assert_ne!(a, b, "{label}");
+                            *results.entry(a).or_default() += 1;
+                            if b == BYE { byes += 1; continue; }
+                            *results.entry(b).or_default() += 1;
+                            *met.entry((a.min(b), a.max(b))).or_default() += 1;
+                            assert!(tables.insert(m.table_id.clone().expect("table")), "table reused, {label}");
+                        }
+                    }
+                    assert_eq!(results.len(), n, "{label}");
+                    assert!(results.values().all(|&c| c == games), "{label}: {results:?}");
+                    assert_eq!(byes, (n as u32 * games) % 2, "{label}");
+                    let max_meetings = games.div_ceil(n as u32 - 1);
+                    assert!(met.values().all(|&c| c <= max_meetings), "rematch, {label}");
+                }
+            }
         }
     }
 }

@@ -1,6 +1,14 @@
 <script lang="ts">
-  import { standingsStore } from '$lib/stores/tournament.svelte';
+  import { getStandings } from '$lib/ipc/commands';
+  import { standingsStore, tournamentStore } from '$lib/stores/tournament.svelte';
   import { onMount } from 'svelte';
+
+  // Fetch on open too: the update event only fires after the next result
+  $effect(() => {
+    if (tournamentStore.value) {
+      getStandings().then((s) => { standingsStore.value = s; }).catch(() => {});
+    }
+  });
 
   const standings = $derived(standingsStore.value);
 

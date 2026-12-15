@@ -29,14 +29,36 @@ fn heap_level(i: usize) -> u32 {
     (usize::BITS - (i + 1).leading_zeros()) - 1
 }
 
-/// Generate first-round pairs in heap leaf order so that higher seeds only
-/// meet lower seeds in later rounds. For n=4: [(0,3),(1,2)]. For n=8:
-/// [(0,7),(1,6),(2,5),(3,4)] placed at leaves in order.
+/// First-round pairs (0-based seeds) in heap leaf order, standard bracket seeding:
+/// seeds 1 and 2 can only meet in the final, 1-4 only from the semis on, etc.
+/// n=4: [(0,3),(1,2)]. n=8: [(0,7),(3,4),(1,6),(2,5)].
 fn first_round_pairs(n: usize) -> Vec<(usize, usize)> {
-    (0..n / 2).map(|i| (i, n - 1 - i)).collect()
+    let mut seeds = vec![0];
+    while seeds.len() < n {
+        let len = seeds.len() * 2;
+        seeds = seeds.iter().flat_map(|&s| [s, len - 1 - s]).collect();
+    }
+    seeds.chunks(2).map(|p| (p[0], p[1])).collect()
+}
+
+/// Falls back to a top 4 when there are fewer teams than playoff spots. Run when the
+/// schedule is generated (teams are locked from then on) and again when the playoffs
+/// are built, which also covers tournaments saved before this check existed.
+pub fn fit_playoffs_to_teams(t: &mut Tournament) -> Result<(), AppError> {
+    let teams = t.teams.len();
+    let spots = t.config.playoff_team_count as usize;
+    let spots = if teams < spots { 4 } else { spots };
+    if teams < spots {
+        return Err(AppError::InvalidArgument(format!(
+            "Need at least {spots} teams for the playoffs, got {teams}"
+        )));
+    }
+    t.config.playoff_team_count = spots as u32;
+    Ok(())
 }
 
 pub fn build_playoffs(t: &mut Tournament) -> Result<Playoffs, AppError> {
+    fit_playoffs_to_teams(t)?;
     let n = t.config.playoff_team_count as usize;
     if n < 2 || !n.is_power_of_two() {
         return Err(AppError::InvalidArgument(format!(
@@ -44,15 +66,7 @@ pub fn build_playoffs(t: &mut Tournament) -> Result<Playoffs, AppError> {
         )));
     }
 
-    let standings = compute_standings(t);
-    if standings.len() < n {
-        return Err(AppError::InvalidArgument(format!(
-            "Not enough teams ({}) for {n} playoff spots",
-            standings.len()
-        )));
-    }
-
-    let seeding: Vec<String> = standings.into_iter().take(n).map(|s| s.team_id).collect();
+    let seeding: Vec<String> = compute_standings(t).into_iter().take(n).map(|s| s.team_id).collect();
 
     // Pre-allocate n-1 matches in heap order:
     //   index 0 = final (round 0)
@@ -157,4 +171,55 @@ pub fn advance_bracket(t: &mut Tournament, match_id: &str) -> Result<(), AppErro
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::model::{FormatKind, Phase, Team, TournamentConfig};
+
+    fn tournament(teams: usize, spots: u32) -> Tournament {
+        let now = chrono::Utc::now();
+        Tournament {
+            schema_version: 1, id: "t".into(), name: "T".into(), created_at: now, updated_at: now,
+            config: TournamentConfig {
+                format: FormatKind::Swiss, tables: vec![], swiss_rounds: 3, playoff_team_count: spots,
+                allow_byes: true, random_seed: 0, default_match_minutes: 0, max_round_extension: 3,
+                schedule_attempts: 10,
+            },
+            teams: (0..teams).map(|i| Team { id: format!("T{i}"), name: format!("T{i}") }).collect(),
+            phase: Phase::Group, rounds: vec![], playoffs: None,
+        }
+    }
+
+    #[test]
+    fn too_few_teams_fall_back_to_top_4() {
+        for (teams, spots, expected) in [(6, 8, 4), (4, 16, 4), (10, 16, 4), (8, 8, 8), (12, 8, 8), (5, 4, 4)] {
+            let mut t = tournament(teams, spots);
+            let p = build_playoffs(&mut t).unwrap();
+            assert_eq!(p.seeding.len(), expected, "{teams} teams, top {spots}");
+            assert_eq!(p.matches.len(), expected - 1);
+            assert_eq!(t.config.playoff_team_count as usize, expected);
+        }
+        let mut t = tournament(3, 8);
+        assert!(build_playoffs(&mut t).is_err());
+        assert_eq!(t.config.playoff_team_count, 8); // unchanged on error
+    }
+
+    #[test]
+    fn top_seeds_meet_as_late_as_possible() {
+        for n in [2usize, 4, 8, 16, 32] {
+            // Better seed always wins: each round must pair best vs worst remaining.
+            let mut pairs = first_round_pairs(n);
+            let mut left = n;
+            while left > 1 {
+                for &(a, b) in &pairs {
+                    assert_eq!(a + b, left - 1, "top {n}, {left} teams left: {pairs:?}");
+                }
+                let winners: Vec<usize> = pairs.iter().map(|&(a, b)| a.min(b)).collect();
+                pairs = winners.chunks_exact(2).map(|w| (w[0], w[1])).collect();
+                left /= 2;
+            }
+        }
+    }
 }

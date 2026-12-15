@@ -91,7 +91,7 @@
       <label class="field">
         Max extra rounds
         <input type="number" bind:value={maxRoundExtension} min="0" max="10" />
-        <span class="hint">Extra rounds allowed to achieve equal games per category (0 = never extend)</span>
+        <span class="hint">Extra games per team allowed, only if categories can't be balanced otherwise (0 = never extend)</span>
       </label>
 
       <label class="field">

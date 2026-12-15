@@ -30,8 +30,8 @@ pub struct TournamentConfig {
     /// Default match duration in minutes. 0 = no timer.
     #[serde(default)]
     pub default_match_minutes: u32,
-    /// How many extra swiss-rounds the scheduler may add to achieve exact
-    /// per-category balance. 0 = never extend. Default 3.
+    /// How many extra games per team the scheduler may add if the categories can't
+    /// be balanced otherwise. 0 = never extend. Default 3.
     #[serde(default = "default_max_round_extension")]
     pub max_round_extension: u32,
     /// How many seeded schedule candidates to generate per game-count level.

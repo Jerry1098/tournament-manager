@@ -1,7 +1,8 @@
 use chrono::Utc;
 use tauri::{AppHandle, State};
+use crate::domain::bracket::fit_playoffs_to_teams;
 use crate::domain::lifecycle::require_phase;
-use crate::domain::model::Phase;
+use crate::domain::model::{MatchStatus, Phase};
 use crate::domain::swiss;
 use crate::error::AppError;
 use crate::events;
@@ -31,6 +32,11 @@ pub async fn generate_next_round(
     if t.config.tables.is_empty() {
         return Err(AppError::InvalidArgument("Need at least 1 table to generate a schedule".into()));
     }
+
+    if t.config.swiss_rounds == 0 {
+        return Err(AppError::InvalidArgument("Need at least 1 match per team".into()));
+    }
+    fit_playoffs_to_teams(t)?;
 
     // Generates all rounds and stores them in t.rounds; sets phase = Group.
     swiss::generate_full_schedule(t);
@@ -65,6 +71,9 @@ pub async fn reassign_table(
     for round in &mut t.rounds {
         for m in &mut round.matches {
             if m.id == match_id {
+                if m.status != MatchStatus::Scheduled {
+                    return Err(AppError::InvalidArgument("Only scheduled matches can change table".into()));
+                }
                 m.table_id = table_id.clone();
                 found = true;
                 break;

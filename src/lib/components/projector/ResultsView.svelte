@@ -21,15 +21,15 @@
 
   const first = $derived(() => {
     if (!finalMatch) return null;
-    return teamName(finalMatch.cupsA < finalMatch.cupsB ? finalMatch.teamA : finalMatch.teamB);
+    return teamName(finalMatch.cupsA > finalMatch.cupsB ? finalMatch.teamA : finalMatch.teamB);
   });
   const second = $derived(() => {
     if (!finalMatch) return null;
-    return teamName(finalMatch.cupsA < finalMatch.cupsB ? finalMatch.teamB : finalMatch.teamA);
+    return teamName(finalMatch.cupsA > finalMatch.cupsB ? finalMatch.teamB : finalMatch.teamA);
   });
   const third = $derived(() => {
     if (!thirdMatch) return null;
-    return teamName(thirdMatch.cupsA < thirdMatch.cupsB ? thirdMatch.teamA : thirdMatch.teamB);
+    return teamName(thirdMatch.cupsA > thirdMatch.cupsB ? thirdMatch.teamA : thirdMatch.teamB);
   });
 
   function sign(n: number) {

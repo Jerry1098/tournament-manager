@@ -18,8 +18,8 @@ export interface TournamentConfig {
   /** Default match duration in minutes. 0 = no timer. */
   defaultMatchMinutes: number;
   /**
-   * How many extra swiss-rounds the scheduler may add to achieve exact
-   * per-category balance. Defaults to 3 when omitted.
+   * How many extra games per team the scheduler may add if the categories can't
+   * be balanced otherwise. Defaults to 3 when omitted.
    */
   maxRoundExtension?: number;
   /**
@@ -40,7 +40,7 @@ export interface Match {
   roundIndex: number;
   teamA: string;
   teamB: string;
-  /** Cups remaining in this team's rack. Fewer = winning. 0 = all sunk = that team won. */
+  /** Cups still standing in this team's rack (0-10). More = winning. 0 = all sunk by the opponent. */
   cupsA: number;
   cupsB: number;
   status: MatchStatus;

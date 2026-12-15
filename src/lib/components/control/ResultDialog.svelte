@@ -21,6 +21,7 @@
   let cupsA = $state(match.cupsA);
   // svelte-ignore state_referenced_locally
   let cupsB = $state(match.cupsB);
+  const isPlayoff = $derived(match.roundIndex < 0);
   let submitting = $state(false);
   let error = $state('');
 
@@ -47,7 +48,7 @@
   <div class="dialog">
     <h2>Submit Result</h2>
 
-    <p class="hint">Enter cups remaining in each team's rack. More cups wins. Equal cups = draw.</p>
+    <p class="hint">Enter cups remaining in each team's rack. More cups wins. {isPlayoff ? 'No draws in the playoffs: play overtime.' : 'Equal cups = draw.'}</p>
 
     <div class="matchup">
       <div class="team">
@@ -80,7 +81,7 @@
     </div>
 
     {#if cupsA === cupsB}
-      <p class="draw">Draw</p>
+      <p class="draw">{isPlayoff ? 'Draw: overtime needed' : 'Draw'}</p>
     {:else}
       <p class="winner">
         Winner: <strong>{cupsA > cupsB ? teamA : teamB}</strong>
@@ -93,7 +94,7 @@
 
     <div class="actions">
       <button onclick={onClose} disabled={submitting}>Cancel</button>
-      <button class="primary" onclick={handleSubmit} disabled={submitting}>
+      <button class="primary" onclick={handleSubmit} disabled={submitting || (isPlayoff && cupsA === cupsB)}>
         {submitting ? 'Saving…' : 'Confirm'}
       </button>
     </div>

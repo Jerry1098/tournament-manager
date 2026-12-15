@@ -23,18 +23,18 @@
   const finalMatch = $derived(t.playoffs?.matches[0]);
   const thirdMatch = $derived(t.playoffs?.thirdPlaceMatch);
 
-  // Fewer cups remaining = that team won (they cleared opponent's rack)
+  // More cups still standing = that team won
   const first = $derived(() => {
     if (!finalMatch) return null;
-    return teamName(finalMatch.cupsA < finalMatch.cupsB ? finalMatch.teamA : finalMatch.teamB);
+    return teamName(finalMatch.cupsA > finalMatch.cupsB ? finalMatch.teamA : finalMatch.teamB);
   });
   const second = $derived(() => {
     if (!finalMatch) return null;
-    return teamName(finalMatch.cupsA < finalMatch.cupsB ? finalMatch.teamB : finalMatch.teamA);
+    return teamName(finalMatch.cupsA > finalMatch.cupsB ? finalMatch.teamB : finalMatch.teamA);
   });
   const third = $derived(() => {
     if (!thirdMatch) return null;
-    return teamName(thirdMatch.cupsA < thirdMatch.cupsB ? thirdMatch.teamA : thirdMatch.teamB);
+    return teamName(thirdMatch.cupsA > thirdMatch.cupsB ? thirdMatch.teamA : thirdMatch.teamB);
   });
 
   function sign(n: number) {

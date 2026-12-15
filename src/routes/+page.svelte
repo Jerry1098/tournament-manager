@@ -17,6 +17,11 @@
 
   const t = $derived(tournamentStore.value);
   const phase = $derived(t?.phase);
+  // Playoffs need at least 4 teams; with fewer teams than spots the backend falls back to top 4
+  const minTeams = 4;
+  const playoffTeams = $derived(
+    t && t.teams.length < t.config.playoffTeamCount ? 4 : t?.config.playoffTeamCount
+  );
 
   // Plain variable (not reactive) — used to detect when rounds are added.
   // Reading it inside $effect creates no dependency, so it won't cause loops.
@@ -93,12 +98,17 @@
 
           <ul class="config-summary">
             <li><span>Matches per team</span><span>{t.config.swissRounds}</span></li>
-            <li><span>Playoff teams</span><span>{t.config.playoffTeamCount}</span></li>
+            <li>
+              <span>Playoff teams</span>
+              <span>
+                {playoffTeams}{#if playoffTeams !== t.config.playoffTeamCount}&nbsp;(top {t.config.playoffTeamCount} needs {t.config.playoffTeamCount} teams){/if}
+              </span>
+            </li>
             <li><span>Tables</span><span>{t.config.tables.length}</span></li>
-            <li><span>Teams added</span><span class:ok={t.teams.length >= 2}>{t.teams.length}</span></li>
+            <li><span>Teams added</span><span class:ok={t.teams.length >= minTeams}>{t.teams.length}</span></li>
           </ul>
 
-          {#if t.teams.length >= 2}
+          {#if t.teams.length >= minTeams}
             <button
               class="primary"
               disabled={generatingFirst}
@@ -111,7 +121,7 @@
               {generatingFirst ? 'Generating schedule…' : 'Generate Schedule & Start'}
             </button>
           {:else}
-            <p class="muted">Add at least 2 teams to begin.</p>
+            <p class="muted">Add at least {minTeams} teams to begin.</p>
           {/if}
         </div>
       </div>
@@ -142,7 +152,7 @@
             {#if allSwissRoundsDone}
               <div class="playoffs-cta">
                 <h3>Swiss phase complete!</h3>
-                <p>Top {t.config.playoffTeamCount} teams will advance to playoffs.</p>
+                <p>Top {playoffTeams} teams will advance to playoffs.</p>
                 <button class="primary" onclick={handleStartPlayoffs} disabled={startingPlayoffs}>
                   {startingPlayoffs ? 'Starting…' : 'Start Playoffs'}
                 </button>

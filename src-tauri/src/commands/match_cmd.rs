@@ -1,7 +1,8 @@
+use std::collections::HashSet;
 use chrono::Utc;
 use tauri::{AppHandle, State};
-use crate::domain::lifecycle::{find_any_match, find_group_match, in_progress_count};
-use crate::domain::model::MatchStatus;
+use crate::domain::lifecycle::{find_any_match, find_group_match, require_phase, require_valid_cups, table_in_use};
+use crate::domain::model::{MatchStatus, Phase};
 use crate::domain::standings::compute_standings;
 use crate::error::AppError;
 use crate::events;
@@ -32,8 +33,8 @@ pub async fn start_match(
         }
     }
 
-    let table_count = t.config.tables.len();
-    let current_in_progress = in_progress_count(t);
+    let table_id = find_group_match(t, &match_id)?.table_id.clone();
+    let table_busy = table_id.is_some_and(|id| table_in_use(t, &id));
 
     let m = find_group_match(t, &match_id)?;
 
@@ -46,10 +47,8 @@ pub async fn start_match(
     if m.table_id.is_none() {
         return Err(AppError::InvalidArgument("Match must be assigned to a table before starting".into()));
     }
-    if current_in_progress >= table_count {
-        return Err(AppError::InvalidArgument(format!(
-            "All {table_count} tables are already in use"
-        )));
+    if table_busy {
+        return Err(AppError::InvalidArgument("Another match is still being played on this table".into()));
     }
 
     m.status = MatchStatus::InProgress;
@@ -68,7 +67,8 @@ pub async fn start_match(
     Ok(())
 }
 
-/// Start every Scheduled match in the given round that has a table assigned.
+/// Start every Scheduled match in the given round that has a free table assigned.
+/// If two matches share a table, only the first one starts.
 #[tauri::command]
 pub async fn start_all_assigned_matches(
     round_index: usize,
@@ -84,15 +84,17 @@ pub async fn start_all_assigned_matches(
         return Ok(0);
     }
 
-    // Collect IDs of all scheduled matches that have a table assigned.
+    // Collect IDs of all scheduled matches whose table is free.
+    let mut claimed = HashSet::new();
     let to_start: Vec<String> = t.rounds[round_idx].matches.iter()
-        .filter(|m| m.status == MatchStatus::Scheduled && m.table_id.is_some())
+        .filter(|m| m.status == MatchStatus::Scheduled)
+        .filter(|m| m.table_id.as_ref().is_some_and(|id| !table_in_use(t, id) && claimed.insert(id.clone())))
         .map(|m| m.id.clone())
         .collect();
 
-    // Enforce ordering: the previous round must be complete.
-    if round_idx > 0 && !t.rounds[round_idx - 1].matches.iter().all(|m| m.is_terminal()) {
-        return Ok(0); // silently skip — previous round not done
+    // Enforce ordering: all previous rounds must be complete.
+    if !t.rounds[..round_idx].iter().all(|r| r.matches.iter().all(|m| m.is_terminal())) {
+        return Ok(0); // silently skip — previous rounds not done
     }
 
     let count = to_start.len();
@@ -127,10 +129,11 @@ pub async fn submit_result(
     state: State<'_, SharedState>,
     app: AppHandle,
 ) -> Result<(), AppError> {
-
+    require_valid_cups(cups_a, cups_b)?;
     let mut guard = state.lock().unwrap();
     let path = guard.current_path.clone().ok_or_else(|| AppError::Tauri("no save path".into()))?;
     let t = guard.current.as_mut().ok_or(AppError::NoTournament)?;
+    require_phase(t, &Phase::Group, "submit_result")?;
     let m = find_group_match(t, &match_id)?;
 
     if m.status != MatchStatus::InProgress {
@@ -166,10 +169,11 @@ pub async fn edit_result(
     state: State<'_, SharedState>,
     app: AppHandle,
 ) -> Result<(), AppError> {
-
+    require_valid_cups(cups_a, cups_b)?;
     let mut guard = state.lock().unwrap();
     let path = guard.current_path.clone().ok_or_else(|| AppError::Tauri("no save path".into()))?;
     let t = guard.current.as_mut().ok_or(AppError::NoTournament)?;
+    require_phase(t, &Phase::Group, "edit_result")?;
     let m = find_group_match(t, &match_id)?;
 
     if m.status != MatchStatus::Completed {

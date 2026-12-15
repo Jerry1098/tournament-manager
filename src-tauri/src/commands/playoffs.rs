@@ -1,7 +1,7 @@
 use chrono::Utc;
 use tauri::{AppHandle, State};
 use crate::domain::bracket::{advance_bracket, build_playoffs};
-use crate::domain::lifecycle::{find_playoff_match, require_phase};
+use crate::domain::lifecycle::{find_playoff_match, group_is_complete, require_phase, require_valid_cups};
 use crate::domain::model::{MatchStatus, Phase, Playoffs};
 use crate::error::AppError;
 use crate::events;
@@ -84,6 +84,9 @@ pub async fn start_playoffs(
     let path = guard.current_path.clone().ok_or_else(|| AppError::Tauri("no save path".into()))?;
     let t = guard.current.as_mut().ok_or(AppError::NoTournament)?;
     require_phase(t, &Phase::Group, "start_playoffs")?;
+    if !group_is_complete(t) {
+        return Err(AppError::InvalidArgument("All group matches must be completed first".into()));
+    }
 
     let prev_phase = t.phase.clone();
     let playoffs = build_playoffs(t)?;
@@ -109,8 +112,9 @@ pub async fn submit_playoff_result(
     app: AppHandle,
 ) -> Result<(), AppError> {
     if cups_a == cups_b {
-        return Err(AppError::InvalidArgument("Cup counts cannot be equal".into()));
+        return Err(AppError::InvalidArgument("Playoff matches cannot end in a draw — play overtime".into()));
     }
+    require_valid_cups(cups_a, cups_b)?;
 
     let mut guard = state.lock().unwrap();
     let path = guard.current_path.clone().ok_or_else(|| AppError::Tauri("no save path".into()))?;
@@ -118,13 +122,14 @@ pub async fn submit_playoff_result(
     require_phase(t, &Phase::Playoffs, "submit_playoff_result")?;
 
     let m = find_playoff_match(t, &match_id)?;
-    if m.status == MatchStatus::Completed {
-        return Err(AppError::InvalidArgument("Match already completed".into()));
+    if m.status != MatchStatus::InProgress {
+        return Err(AppError::InvalidArgument(format!("Match {match_id} is not InProgress")));
     }
     m.cups_a = cups_a;
     m.cups_b = cups_b;
     m.status = MatchStatus::Completed;
     m.completed_at = Some(Utc::now());
+    m.paused_at = None;
 
     advance_bracket(t, &match_id)?;
 
