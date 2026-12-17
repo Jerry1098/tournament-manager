@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { confirm } from '@tauri-apps/plugin-dialog';
   import { deleteTournament, listTournaments, loadTournament } from '$lib/ipc/commands';
   import type { TournamentSummary } from '$lib/ipc/types';
 
@@ -24,7 +25,7 @@
   }
 
   async function handleDelete(t: TournamentSummary) {
-    const ok = confirm(`Delete "${t.name}"? This cannot be undone.`);
+    const ok = await confirm(`Delete "${t.name}"? This cannot be undone.`);
     if (!ok) return;
     deletingPath = t.path;
     await deleteTournament(t.path).catch(console.error);

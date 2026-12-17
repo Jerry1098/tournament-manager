@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { open, save } from '@tauri-apps/plugin-dialog';
+  import { confirm, open, save } from '@tauri-apps/plugin-dialog';
   import { emit } from '@tauri-apps/api/event';
   import {
     closeTournament,
@@ -30,7 +30,7 @@
 
   async function handleClose() {
     if (dirtyStore.value) {
-      const ok = confirm('You have unsaved changes. Close without saving?');
+      const ok = await confirm('You have unsaved changes. Close without saving?');
       if (!ok) return;
     }
     await closeTournament().catch(console.error);
