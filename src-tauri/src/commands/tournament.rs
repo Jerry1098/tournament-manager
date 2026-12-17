@@ -12,40 +12,6 @@ fn new_id() -> String {
     ulid::Ulid::new().to_string()
 }
 
-fn mutate_and_persist<F>(
-    state: &State<SharedState>,
-    app: &AppHandle,
-    f: F,
-) -> Result<Tournament, AppError>
-where
-    F: FnOnce(&mut Tournament),
-{
-    let mut guard = state.lock().unwrap();
-    let t = guard.current.as_mut().ok_or(AppError::NoTournament)?;
-    let prev_phase = t.phase.clone();
-    t.updated_at = Utc::now();
-    f(t);
-    let new_phase = t.phase.clone();
-
-    let path = guard
-        .current_path
-        .clone()
-        .ok_or_else(|| AppError::Tauri("no save path".into()))?;
-
-    storage::save(&guard.current.as_ref().unwrap(), &path)?;
-    guard.dirty = false;
-
-    let t_clone = guard.current.clone().unwrap();
-    drop(guard);
-
-    events::emit_tournament_updated(app, &t_clone);
-    if prev_phase != new_phase {
-        events::emit_phase_changed(app, prev_phase, new_phase);
-    }
-
-    Ok(t_clone)
-}
-
 #[tauri::command]
 pub async fn create_tournament(
     name: String,
@@ -176,9 +142,12 @@ pub async fn rename_tournament(
     state: State<'_, SharedState>,
     app: AppHandle,
 ) -> Result<Tournament, AppError> {
-    mutate_and_persist(&state, &app, |t| {
+    let t = state.lock().unwrap().update(|t| {
         t.name = name;
-    })
+        Ok(())
+    })?;
+    events::emit_tournament_updated(&app, &t);
+    Ok(t)
 }
 
 #[tauri::command]

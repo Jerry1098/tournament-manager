@@ -25,6 +25,7 @@ pub fn run() {
             commands::tournament::delete_tournament,
             commands::team::add_team,
             commands::team::rename_team,
+            commands::team::set_team_play_time,
             commands::team::remove_team,
             commands::round::generate_next_round,
             commands::round::reassign_table,

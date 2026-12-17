@@ -63,6 +63,18 @@ pub enum FormatKind {
 pub struct Team {
     pub id: String,
     pub name: String,
+    #[serde(default)]
+    pub play_time: PlayTime,
+}
+
+/// When in the group phase a team's matches should be scheduled.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PlayTime {
+    Early,
+    #[default]
+    Normal,
+    Late,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

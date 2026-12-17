@@ -187,7 +187,7 @@ mod tests {
                 allow_byes: true, random_seed: 0, default_match_minutes: 0, max_round_extension: 3,
                 schedule_attempts: 10,
             },
-            teams: (0..teams).map(|i| Team { id: format!("T{i}"), name: format!("T{i}") }).collect(),
+            teams: (0..teams).map(|i| Team { id: format!("T{i}"), name: format!("T{i}"), play_time: Default::default() }).collect(),
             phase: Phase::Group, rounds: vec![], playoffs: None,
         }
     }

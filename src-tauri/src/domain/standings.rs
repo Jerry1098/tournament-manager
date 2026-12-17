@@ -159,7 +159,7 @@ mod tests {
             },
             teams: teams
                 .iter()
-                .map(|(id, name)| Team { id: id.to_string(), name: name.to_string() })
+                .map(|(id, name)| Team { id: id.to_string(), name: name.to_string(), play_time: PlayTime::Normal })
                 .collect(),
             phase: Phase::Group,
             rounds: vec![Round { index: 0, generated_at: Utc::now(), matches }],

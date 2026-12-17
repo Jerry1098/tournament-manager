@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { addTeam, removeTeam, renameTeam } from '$lib/ipc/commands';
+  import { addTeam, removeTeam, renameTeam, setTeamPlayTime } from '$lib/ipc/commands';
+  import type { PlayTime, Team } from '$lib/ipc/types';
   import { tournamentStore } from '$lib/stores/tournament.svelte';
 
   let newName = $state('');
@@ -11,8 +12,19 @@
 
   async function handleAdd() {
     if (!newName.trim()) return;
-    await addTeam(newName.trim()).catch(console.error);
-    newName = '';
+    try {
+      await addTeam(newName.trim());
+      newName = '';
+    } catch (e) {
+      alert(e);
+    }
+  }
+
+  async function handlePlayTime(select: HTMLSelectElement, team: Team) {
+    await setTeamPlayTime(team.id, select.value as PlayTime).catch((e) => {
+      select.value = team.playTime; // not saved: show the stored value again
+      alert(e);
+    });
   }
 
   async function startEdit(id: string, name: string) {
@@ -22,7 +34,7 @@
 
   async function commitEdit() {
     if (editingId && editName.trim()) {
-      await renameTeam(editingId, editName.trim()).catch(console.error);
+      await renameTeam(editingId, editName.trim()).catch((e) => alert(e));
     }
     editingId = null;
   }
@@ -55,8 +67,19 @@
 
         {#if isSetup}
           <div class="actions">
+            <select
+              class:preferred={team.playTime !== 'normal'}
+              value={team.playTime}
+              aria-label="When {team.name} should play"
+              title="When this team's group matches should be scheduled"
+              onchange={(e) => handlePlayTime(e.currentTarget, team)}
+            >
+              <option value="early">Early</option>
+              <option value="normal">Normal</option>
+              <option value="late">Late</option>
+            </select>
             <button class="icon" onclick={() => startEdit(team.id, team.name)}>✎</button>
-            <button class="icon danger" onclick={() => removeTeam(team.id).catch(console.error)}>✕</button>
+            <button class="icon danger" onclick={() => removeTeam(team.id).catch((e) => alert(e))}>✕</button>
           </div>
         {/if}
       </li>
@@ -143,6 +166,21 @@
     color: var(--btn-text);
     font-size: 0.875rem;
     padding: 0.4rem 0.65rem;
+  }
+
+  select {
+    background-color: var(--bg-sunken); /* not the shorthand: keeps the global arrow */
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    padding: 0.2rem 1.6rem 0.2rem 0.3rem;
+  }
+
+  select.preferred {
+    border-color: var(--border-strong);
+    color: var(--btn-text);
+    font-weight: 600;
   }
 
   button {

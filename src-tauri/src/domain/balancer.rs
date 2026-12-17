@@ -52,7 +52,7 @@ mod tests {
             .flat_map(|r| r.iter().map(|(_, _, t)| t.to_string()))
             .collect();
 
-        let teams: Vec<Team> = all_teams.iter().map(|id| Team { id: id.clone(), name: id.clone() }).collect();
+        let teams: Vec<Team> = all_teams.iter().map(|id| Team { id: id.clone(), name: id.clone(), play_time: PlayTime::Normal }).collect();
         let tables: Vec<TableConfig> = all_tables.iter().map(|id| TableConfig {
             id: id.clone(),
             name: id.clone(),

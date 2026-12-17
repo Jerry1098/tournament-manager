@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type {
   Match,
   Playoffs,
+  PlayTime,
   Round,
   Team,
   TeamBalance,
@@ -39,6 +40,9 @@ export const addTeam = (name: string) => invoke<Team>('add_team', { name });
 
 export const renameTeam = (id: string, name: string) =>
   invoke<void>('rename_team', { id, name });
+
+export const setTeamPlayTime = (id: string, playTime: PlayTime) =>
+  invoke<void>('set_team_play_time', { id, playTime });
 
 export const removeTeam = (id: string) => invoke<void>('remove_team', { id });
 

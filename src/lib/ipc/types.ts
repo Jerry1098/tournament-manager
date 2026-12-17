@@ -30,9 +30,13 @@ export interface TournamentConfig {
   scheduleAttempts?: number;
 }
 
+/** When in the group phase a team's matches should be scheduled. */
+export type PlayTime = 'early' | 'normal' | 'late';
+
 export interface Team {
   id: string;
   name: string;
+  playTime: PlayTime;
 }
 
 export interface Match {

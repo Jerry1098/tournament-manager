@@ -4,7 +4,7 @@ use rand::seq::SliceRandom;
 use rand_chacha::ChaCha8Rng;
 use rand::{Rng, SeedableRng};
 
-use crate::domain::model::{BYE, Match, MatchStatus, Phase, Round, TableConfig, Tournament};
+use crate::domain::model::{BYE, Match, MatchStatus, Phase, PlayTime, Round, TableConfig, Tournament};
 
 fn new_id() -> String {
     ulid::Ulid::new().to_string()
@@ -77,13 +77,15 @@ pub fn calculate_category_targets(total_games: u32, tables: &[TableConfig]) -> H
 ///
 /// No pairing repeats until every team has met every other team. Byes are only used
 /// when both the team count and `games` are odd (the total can't be split into pairs
-/// then): exactly one team gets a single bye.
-fn generate_pairings(team_ids: &[String], games: u32, rng: &mut ChaCha8Rng) -> Vec<(String, String)> {
+/// then): exactly one team gets a single bye, `bye_team` if given, else a random one.
+fn generate_pairings(team_ids: &[String], games: u32, bye_team: Option<&String>, rng: &mut ChaCha8Rng) -> Vec<(String, String)> {
     let n = team_ids.len();
     if n < 2 { return Vec::new(); }
 
     let mut ids: Vec<&String> = team_ids.iter().collect();
     ids.shuffle(rng);
+    // The last seat is the one that gets the bye.
+    if let Some(i) = ids.iter().position(|id| Some(*id) == bye_team) { ids.swap(i, n - 1); }
 
     let mut pairs: Vec<(usize, usize)> = Vec::new();
     let mut bye: Option<usize> = None;
@@ -318,6 +320,109 @@ fn batch_into_rounds(
     rounds
 }
 
+/// How many of a match's teams want to play (early, late).
+type Wishes = (i32, i32);
+
+fn wishes(prefs: &HashMap<String, PlayTime>, m: &Match) -> Wishes {
+    if m.team_b == BYE { return (0, 0); } // nobody has to be there
+    let count = |p| [&m.team_a, &m.team_b].iter().filter(|id| prefs.get(**id) == Some(&p)).count() as i32;
+    (count(PlayTime::Early), count(PlayTime::Late))
+}
+
+/// How badly playing in `round` misses the wishes. Counted per team, so an early team
+/// meeting a late team doesn't cancel out, and squared, so one far-off match is worse
+/// than several slightly-off ones.
+fn slot_cost((early, late): Wishes, round: usize, n_rounds: usize) -> i32 {
+    let from_end = n_rounds - 1 - round;
+    early * (round * round) as i32 + late * (from_end * from_end) as i32
+}
+
+fn preference_cost(rounds: &[Round], prefs: &HashMap<String, PlayTime>) -> i32 {
+    rounds.iter().enumerate()
+        .map(|(i, r)| r.matches.iter().map(|m| slot_cost(wishes(prefs, m), i, rounds.len())).sum::<i32>())
+        .sum()
+}
+
+/// Move early/late teams' matches towards their preferred end, by swapping them with
+/// matches in other rounds or moving them to an idle table. Tables are only traded
+/// within a category, so round count and category balance stay as they were.
+fn apply_preferences(rounds: &mut [Round], tables: &[TableConfig], prefs: &HashMap<String, PlayTime>) {
+    let category = |m: &Match| tables.iter().find(|t| Some(&t.id) == m.table_id.as_ref()).map(|t| &t.category);
+    let plays = |m: &Match, id: &String| id == &m.team_a || id == &m.team_b;
+    // Can `new` join this round (replacing match `skip`) without a team playing twice?
+    let fits = |r: &Round, skip: Option<usize>, new: &Match| r.matches.iter().enumerate()
+        .all(|(i, m)| Some(i) == skip || !(plays(m, &new.team_a) || plays(m, &new.team_b)));
+    let idle_table = |r: &Round, cat: Option<&String>| tables.iter()
+        .find(|t| Some(&t.category) == cat && r.matches.iter().all(|m| m.table_id.as_ref() != Some(&t.id)))
+        .map(|t| t.id.clone());
+
+    // Byes would block a round the team could play in; they are put back at the end.
+    let mut byes: Vec<Match> = Vec::new();
+    for r in rounds.iter_mut() {
+        let (bye, play) = std::mem::take(&mut r.matches).into_iter().partition(|m| m.team_b == BYE);
+        r.matches = play;
+        byes.extend::<Vec<Match>>(bye);
+    }
+
+    let n = rounds.len();
+    // ponytail: greedy steps, may stop short of the optimum; trying many candidates covers that.
+    // Terminates because every step strictly lowers preference_cost.
+    loop {
+        // (gain, from round, match, to round, match to swap with or None for an idle table)
+        let mut best: Option<(i32, usize, usize, usize, Option<usize>)> = None;
+        {
+            let info: Vec<Vec<(Wishes, Option<&String>)>> = rounds.iter()
+                .map(|r| r.matches.iter().map(|m| (wishes(prefs, m), category(m))).collect())
+                .collect();
+            for r1 in 0..n {
+                for (i, &(wx, cx)) in info[r1].iter().enumerate() {
+                    if wx == (0, 0) { continue; }
+                    let x = &rounds[r1].matches[i];
+                    for r2 in (0..n).filter(|&r2| r2 != r1) {
+                        let gain_x = slot_cost(wx, r1, n) - slot_cost(wx, r2, n);
+                        // Never empty a round completely.
+                        if info[r1].len() > 1 && gain_x > best.map_or(0, |b| b.0)
+                            && fits(&rounds[r2], None, x) && idle_table(&rounds[r2], cx).is_some() {
+                            best = Some((gain_x, r1, i, r2, None));
+                        }
+                        for (j, &(wy, cy)) in info[r2].iter().enumerate() {
+                            let gain = gain_x + slot_cost(wy, r2, n) - slot_cost(wy, r1, n);
+                            if gain > best.map_or(0, |b| b.0) && cx == cy
+                                && fits(&rounds[r2], Some(j), x)
+                                && fits(&rounds[r1], Some(i), &rounds[r2].matches[j]) {
+                                best = Some((gain, r1, i, r2, Some(j)));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let Some((_, r1, i, r2, swap_with)) = best else { break };
+        let mut x = rounds[r1].matches.remove(i);
+        if let Some(j) = swap_with {
+            let mut y = rounds[r2].matches.remove(j);
+            std::mem::swap(&mut x.table_id, &mut y.table_id);
+            rounds[r1].matches.insert(i, y);
+            rounds[r2].matches.insert(j, x);
+        } else {
+            x.table_id = idle_table(&rounds[r2], category(&x));
+            rounds[r2].matches.push(x);
+        }
+    }
+
+    for bye in byes {
+        // A team with a bye always has a free round: the bye had one to itself before.
+        // Prefer a round that only held the bye, so that no round ends up empty.
+        let free = rounds.iter().position(|r| r.matches.is_empty())
+            .or_else(|| rounds.iter().position(|r| fits(r, None, &bye)))
+            .expect("a free round for the bye");
+        rounds[free].matches.push(bye);
+    }
+    for (i, r) in rounds.iter_mut().enumerate() {
+        for m in &mut r.matches { m.round_index = i as i32; }
+    }
+}
+
 /// Generate the complete group-phase schedule.
 ///
 /// Every team gets exactly `swiss_rounds` games. Category balance is tried from strict
@@ -325,25 +430,41 @@ fn batch_into_rounds(
 /// either way, then one game more off (e.g. 7 teams with 2 games on 1:1 tables can't
 /// all play 1+1). Only if none of that works is the game count raised, by at most
 /// `max_round_extension`. Per step, `schedule_attempts` seeded candidates are generated
-/// and the one needing the fewest scheduling rounds wins.
+/// and the one needing the fewest scheduling rounds wins; ties go to the one that best
+/// fits the teams' early/late preferences.
 pub fn generate_full_schedule(t: &mut Tournament) {
     let team_ids: Vec<String> = t.teams.iter().map(|tm| tm.id.clone()).collect();
     let tables = &t.config.tables;
     let mut rng = ChaCha8Rng::seed_from_u64(t.config.random_seed);
+    let prefs: HashMap<String, PlayTime> = t.teams.iter()
+        .filter(|tm| tm.play_time != PlayTime::Normal)
+        .map(|tm| (tm.id.clone(), tm.play_time))
+        .collect();
+    // Pick the bye team up front: a bye is a free win, and comparing candidates would
+    // otherwise favour those where a late team has one match less to place.
+    let bye_team = if prefs.is_empty() { None } else { team_ids.choose(&mut rng) };
+    let batch = |pairs: &[(String, String)], cats: &[Option<String>]| {
+        let mut rounds = batch_into_rounds(pairs, cats, tables);
+        if !prefs.is_empty() { apply_preferences(&mut rounds, tables, &prefs); }
+        rounds
+    };
+    // Preferences are harder to satisfy, so look at more candidates.
+    let attempts = t.config.schedule_attempts.max(1).saturating_mul(if prefs.is_empty() { 1 } else { 10 });
+    let score = |rounds: &[Round]| (rounds.len(), preference_cost(rounds, &prefs));
     let mut best: Option<Vec<Round>> = None;
 
     'search: for extra in 0..=t.config.max_round_extension {
         for slack in [None, Some(0), Some(1)] {
-            for _ in 0..t.config.schedule_attempts.max(1) {
-                let pairs = generate_pairings(&team_ids, t.config.swiss_rounds + extra, &mut rng);
+            for _ in 0..attempts {
+                let pairs = generate_pairings(&team_ids, t.config.swiss_rounds + extra, bye_team, &mut rng);
                 let Some(cats) = try_assign_categories(&pairs, tables, slack, &mut rng) else { continue };
-                let rounds = batch_into_rounds(&pairs, &cats, tables);
-                if best.as_ref().is_none_or(|b| rounds.len() < b.len()) {
+                let rounds = batch(&pairs, &cats);
+                if best.as_ref().is_none_or(|b| score(&rounds) < score(b)) {
                     best = Some(rounds);
                 }
-                // Every table busy in every round: can't get any shorter.
+                // Every table busy in every round and all preferences met: can't do better.
                 let games = pairs.iter().filter(|(_, b)| b != BYE).count();
-                if best.as_ref().is_some_and(|b| b.len() <= games.div_ceil(tables.len().max(1))) {
+                if best.as_ref().is_some_and(|b| score(b) <= (games.div_ceil(tables.len().max(1)), 0)) {
                     break 'search;
                 }
             }
@@ -353,8 +474,8 @@ pub fn generate_full_schedule(t: &mut Tournament) {
 
     // Last resort: right number of games, categories ignored.
     t.rounds = best.unwrap_or_else(|| {
-        let pairs = generate_pairings(&team_ids, t.config.swiss_rounds, &mut rng);
-        batch_into_rounds(&pairs, &vec![None; pairs.len()], tables)
+        let pairs = generate_pairings(&team_ids, t.config.swiss_rounds, bye_team, &mut rng);
+        batch(&pairs, &vec![None; pairs.len()])
     });
     t.phase = Phase::Group;
 }
@@ -369,7 +490,7 @@ mod tests {
 
     fn make_tournament(n: usize, seed: u64, n_tables: usize, matches_per_team: u32) -> Tournament {
         let teams: Vec<Team> = (0..n)
-            .map(|i| Team { id: format!("T{i}"), name: format!("Team{i}") })
+            .map(|i| Team { id: format!("T{i}"), name: format!("Team{i}"), play_time: PlayTime::Normal })
             .collect();
         let tables: Vec<TableConfig> = (0..n_tables)
             .map(|i| TableConfig {
@@ -605,7 +726,7 @@ mod tests {
                 max_round_extension: 3,
                 schedule_attempts: 10,
             },
-            teams: (0..n).map(|i| Team { id: format!("T{i}"), name: format!("Team{i}") }).collect(),
+            teams: (0..n).map(|i| Team { id: format!("T{i}"), name: format!("Team{i}"), play_time: PlayTime::Normal }).collect(),
             phase: Phase::Setup,
             rounds: vec![],
             playoffs: None,
@@ -634,6 +755,75 @@ mod tests {
             let sum: u32 = targets.values().sum();
             assert_eq!(sum, total, "targets sum {sum} != {total} for {tables:?}");
         }
+    }
+
+    #[test]
+    fn late_and_early_teams_play_at_their_end() {
+        for seed in 0..5 {
+            let mut plain = make_tournament(25, seed, 6, 4);
+            let mut t = plain.clone();
+            t.teams[3].play_time = PlayTime::Late;
+            t.teams[17].play_time = PlayTime::Late;
+            t.teams[8].play_time = PlayTime::Early;
+            generate_full_schedule(&mut plain);
+            generate_full_schedule(&mut t);
+
+            let rounds_of = |id: &str| -> Vec<usize> {
+                t.rounds.iter().enumerate()
+                    .filter(|(_, r)| r.matches.iter().any(|m| m.team_a == id || m.team_b == id))
+                    .map(|(i, _)| i).collect()
+            };
+            assert_eq!(t.rounds.len(), plain.rounds.len(), "seed {seed}");
+            for id in ["T3", "T17"] {
+                assert_eq!(rounds_of(id), [5, 6, 7, 8], "seed {seed}: {id}");
+            }
+            assert_eq!(rounds_of("T8"), [0, 1, 2, 3], "seed {seed}");
+            for (i, r) in t.rounds.iter().enumerate() {
+                assert_eq!(r.index as usize, i);
+                let mut seen = HashSet::new();
+                let mut used = HashSet::new();
+                for m in &r.matches {
+                    assert_eq!(m.round_index as usize, i);
+                    assert!(seen.insert(&m.team_a) && seen.insert(&m.team_b));
+                    assert!(used.insert(m.table_id.as_ref().unwrap()));
+                }
+            }
+        }
+    }
+
+    /// Few tables and an odd number of games: needs idle tables, and has a bye.
+    #[test]
+    fn preferences_use_idle_tables_and_do_not_attract_the_bye() {
+        let mut t = make_tournament(30, 1, 2, 3);
+        t.teams[0].play_time = PlayTime::Late;
+        generate_full_schedule(&mut t);
+        let first = t.rounds.iter().position(|r| r.matches.iter().any(|m| m.team_a == "T0" || m.team_b == "T0"));
+        assert!(first.unwrap() + 4 >= t.rounds.len(), "first match in round index {first:?} of {}", t.rounds.len());
+
+        let mut byes = 0;
+        for seed in 0..40 {
+            let mut t = make_tournament(15, seed, 6, 3);
+            t.teams[0].play_time = PlayTime::Late;
+            generate_full_schedule(&mut t);
+            byes += t.rounds.iter().flat_map(|r| &r.matches).filter(|m| m.team_b == BYE && m.team_a == "T0").count();
+            for (i, r) in t.rounds.iter().enumerate() {
+                let mut seen = HashSet::new();
+                let mut used = HashSet::new();
+                assert!(!r.matches.is_empty());
+                for m in &r.matches {
+                    assert_eq!(m.round_index as usize, i);
+                    assert!(seen.insert(&m.team_a) && (m.team_b == BYE || seen.insert(&m.team_b)));
+                    assert!(m.team_b == BYE || used.insert(m.table_id.as_ref().unwrap()));
+                }
+            }
+        }
+        assert!(byes <= 10, "late team got {byes} of 40 byes, fair share is under 3");
+    }
+
+    #[test]
+    fn teams_saved_without_play_time_still_load() {
+        let team: Team = serde_json::from_str(r#"{"id":"a","name":"A"}"#).unwrap();
+        assert_eq!(team.play_time, PlayTime::Normal);
     }
 
     #[test]
