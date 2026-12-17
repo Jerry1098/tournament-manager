@@ -9,7 +9,7 @@
     saveTournamentAs,
   } from '$lib/ipc/commands';
   import { dirtyStore, tournamentStore } from '$lib/stores/tournament.svelte';
-  import { themeStore } from '$lib/stores/theme.svelte';
+  import { designs, themeStore, type Design } from '$lib/stores/theme.svelte';
 
   let { onNewTournament }: { onNewTournament: () => void } = $props();
 
@@ -54,6 +54,18 @@
     localStorage.setItem('theme', next);
     emit('theme-changed', next).catch(() => {});
   }
+
+  function setDesign(next: Design) {
+    themeStore.design = next;
+    localStorage.setItem('design', next);
+    emit('design-changed', next).catch(() => {});
+  }
+
+  function toggleSnow() {
+    themeStore.snow = !themeStore.snow;
+    localStorage.setItem('snow', themeStore.snow ? 'on' : 'off');
+    emit('snow-changed', themeStore.snow).catch(() => {});
+  }
 </script>
 
 <header class="bar">
@@ -68,7 +80,7 @@
           autofocus
         />
       {:else}
-        <button class="name ghost" onclick={startEditName}>
+        <button class="name ghost" onclick={startEditName} title={tournamentStore.value.name}>
           {tournamentStore.value.name}
           {#if dirtyStore.value}<span class="dot" title="Unsaved changes">●</span>{/if}
         </button>
@@ -79,9 +91,26 @@
   </div>
 
   <nav class="actions">
+    <select
+      class="design-select"
+      aria-label="Theme"
+      value={themeStore.design}
+      onchange={(e) => setDesign(e.currentTarget.value as Design)}
+    >
+      {#each Object.entries(designs) as [id, label] (id)}
+        <option value={id}>{label}</option>
+      {/each}
+    </select>
     <button class="theme-btn" onclick={toggleTheme} title={themeStore.value === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
       {themeStore.value === 'dark' ? '☀' : '🌙'}
     </button>
+    <button
+      class="theme-btn snow-btn"
+      onclick={toggleSnow}
+      aria-pressed={themeStore.snow}
+      aria-label="Snow on projector"
+      title={themeStore.snow ? 'Turn off snow on projector' : 'Turn on snow on projector'}
+    >❄</button>
     <button onclick={onNewTournament}>New</button>
     <button onclick={handleLoad}>Open…</button>
     {#if tournamentStore.value}
@@ -98,11 +127,14 @@
     align-items: center;
     justify-content: space-between;
     padding: 0.5rem 1.25rem;
-    background: #13151a;
-    border-bottom: 1px solid #2a2d36;
+    background: var(--bar-bg);
+    border-bottom: 1px solid var(--border-soft);
     gap: 1rem;
     min-height: 3rem;
   }
+
+  /* The name gives way first so the buttons stay on one row */
+  .left { flex: 1 1 6rem; min-width: 0; }
 
   .app-name {
     font-weight: 600;
@@ -119,12 +151,16 @@
     color: inherit;
     padding: 0.2rem 0.4rem;
     border-radius: 4px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .name:hover { background: #2a2d36; }
+  .name:hover { background: var(--bg-elevated); }
 
   .dot {
-    color: #f59e0b;
+    color: var(--warn);
     margin-left: 0.3rem;
     font-size: 0.5rem;
     vertical-align: super;
@@ -133,11 +169,12 @@
   .name-input {
     font-weight: 600;
     font-size: 1rem;
-    background: #2a2d36;
-    border: 1px solid #4a5568;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
     border-radius: 4px;
     color: inherit;
     padding: 0.2rem 0.5rem;
+    max-width: 100%;
   }
 
   .actions {
@@ -148,70 +185,29 @@
   }
 
   button {
-    background: #2a2d36;
-    border: 1px solid #3a3d4a;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    color: #e9ecef;
+    color: var(--btn-text);
     cursor: pointer;
     font-size: 0.875rem;
     padding: 0.35rem 0.85rem;
     transition: background 0.15s;
   }
 
-  button:hover { background: #363a48; }
+  button:hover { background: var(--btn-hover); }
   button.ghost { background: transparent; border-color: transparent; }
-  button.accent { background: #2563eb; border-color: #1d4ed8; }
-  button.accent:hover { background: #1d4ed8; }
-  button.danger { color: #f87171; }
+  button.accent { background: var(--accent); border-color: var(--accent-hov); color: var(--on-accent); }
+  button.accent:hover { background: var(--accent-hov); }
+  button.danger { background: var(--danger-btn-bg); border-color: var(--danger-btn-line); color: var(--red); }
+
+  .snow-btn[aria-pressed='true'] { background: var(--tab-active-bg); border-color: var(--live-line); color: var(--tab-active-text); }
+
+  .design-select { padding-block: 0.35rem; font-size: 0.875rem; }
 
   .theme-btn {
     font-size: 1rem;
     padding: 0.3rem 0.6rem;
     line-height: 1;
-  }
-
-  /* Light mode overrides */
-  :global(body.light) .bar {
-    background: #ffffff;
-    border-bottom-color: #d1d5db;
-  }
-
-  :global(body.light) .actions button {
-    background: #e8eaed;
-    border-color: #d1d5db;
-    color: #111827;
-  }
-
-  :global(body.light) .actions button:hover {
-    background: #d1d5db;
-  }
-
-  :global(body.light) .actions button.ghost {
-    background: transparent;
-    border-color: transparent;
-  }
-
-  :global(body.light) .actions button.accent {
-    background: #2563eb;
-    border-color: #1d4ed8;
-    color: #fff;
-  }
-
-  :global(body.light) .actions button.accent:hover {
-    background: #1d4ed8;
-  }
-
-  :global(body.light) .actions button.danger {
-    background: #fee2e2;
-    color: #dc2626;
-    border-color: #fecaca;
-  }
-
-  :global(body.light) .name:hover { background: #e8eaed; }
-
-  :global(body.light) .name-input {
-    background: #f0f2f5;
-    border-color: #d1d5db;
-    color: #111827;
   }
 </style>

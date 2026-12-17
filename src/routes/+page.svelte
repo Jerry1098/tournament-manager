@@ -209,7 +209,7 @@
 
   .setup-hint {
     flex: 1;
-    background: #2a2d36;
+    background: var(--bg-elevated);
     border-radius: 10px;
     padding: 1.25rem 1.5rem;
     display: flex;
@@ -225,19 +225,19 @@
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    background: #0d0f14;
-    border: 1px solid #2a2d36;
+    background: var(--bg-deep);
+    border: 1px solid var(--border-soft);
     border-radius: 8px;
     padding: 0.65rem 0.9rem;
     font-size: 0.82rem;
     flex-wrap: wrap;
-    color: #7a7f8e;
+    color: var(--text-muted);
   }
 
-  .calc-row .val { color: #f1f3f7; font-weight: 600; }
-  .calc-arrow    { color: #4a4f60; }
-  .calc-result   { color: #f1f3f7; }
-  .calc-result strong { color: #60a5fa; font-size: 1.05rem; }
+  .calc-row .val { color: var(--text-primary); font-weight: 600; }
+  .calc-arrow    { color: var(--btn-hover-line); }
+  .calc-result   { color: var(--text-primary); }
+  .calc-result strong { color: var(--link); font-size: 1.05rem; }
 
   /* Config summary list */
   .setup-hint ul {
@@ -253,13 +253,13 @@
     display: flex;
     justify-content: space-between;
     font-size: 0.85rem;
-    color: #7a7f8e;
-    border-bottom: 1px solid #2a2d3640;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-faint);
     padding-bottom: 0.25rem;
   }
 
-  .setup-hint li span:last-child { color: #b8bcc8; font-weight: 600; }
-  .setup-hint li span:last-child.ok { color: #4ade80; }
+  .setup-hint li span:last-child { color: var(--text-secondary); font-weight: 600; }
+  .setup-hint li span:last-child.ok { color: var(--green); }
 
   /* Group */
   .group-layout {
@@ -284,10 +284,10 @@
   }
 
   .tab {
-    background: #2a2d36;
-    border: 1px solid #3a3d4a;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    color: #e9ecef;
+    color: var(--btn-text);
     cursor: pointer;
     font-size: 0.82rem;
     padding: 0.3rem 0.85rem;
@@ -296,8 +296,8 @@
     gap: 0.35rem;
   }
 
-  .tab.active { background: #1e2a4a; border-color: #2563eb; }
-  .tab .check { color: #4ade80; font-size: 0.7rem; }
+  .tab.active { background: var(--tab-active-bg); border-color: var(--live-line); color: var(--tab-active-text); }
+  .tab .check { color: var(--green); font-size: 0.7rem; }
 
   .sidebar {
     width: 18rem;
@@ -323,8 +323,8 @@
   .no-rounds p { opacity: 0.5; margin: 0; }
 
   .playoffs-cta {
-    background: #1e2a1e;
-    border: 1px solid #14532d;
+    background: var(--cta-bg);
+    border: 1px solid var(--done-line-soft);
     border-radius: 10px;
     padding: 1.25rem 1.5rem;
     display: flex;
@@ -334,16 +334,16 @@
     margin-top: 0.5rem;
   }
 
-  .playoffs-cta h3 { margin: 0; color: #4ade80; }
+  .playoffs-cta h3 { margin: 0; color: var(--green); }
   .playoffs-cta p  { margin: 0; font-size: 0.875rem; opacity: 0.7; }
 
   .muted { opacity: 0.45 !important; font-size: 0.8rem !important; }
 
   button.primary {
-    background: #2563eb;
+    background: var(--accent);
     border: none;
     border-radius: 7px;
-    color: #fff;
+    color: var(--on-accent);
     cursor: pointer;
     font-size: 0.9rem;
     font-weight: 600;
@@ -351,47 +351,4 @@
   }
 
   button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
-
-  /* Light mode overrides */
-  :global(body.light) .setup-hint { background: #e8eaed; }
-
-  :global(body.light) .schedule-calc {
-    background: #f0f2f5;
-    border-color: #d1d5db;
-    color: #6b7280;
-  }
-
-  :global(body.light) .calc-row .val,
-  :global(body.light) .calc-result { color: #111827; }
-  :global(body.light) .calc-result strong { color: #2563eb; }
-
-  :global(body.light) .setup-hint li {
-    color: #6b7280;
-    border-bottom-color: #d1d5db;
-  }
-
-  :global(body.light) .setup-hint li span:last-child { color: #374151; }
-  :global(body.light) .setup-hint li span:last-child.ok { color: #16a34a; }
-
-  :global(body.light) .tab {
-    background: #e8eaed;
-    border-color: #d1d5db;
-    color: #111827;
-  }
-
-  :global(body.light) .tab.active {
-    background: #dbeafe;
-    border-color: #2563eb;
-    color: #1e3a8a;
-  }
-
-  :global(body.light) .tab .check { color: #16a34a; }
-
-  :global(body.light) .playoffs-cta {
-    background: #f0fdf4;
-    border-color: #16a34a;
-  }
-
-  :global(body.light) .playoffs-cta h3 { color: #16a34a; }
-  :global(body.light) .playoffs-cta p { color: #374151; }
 </style>

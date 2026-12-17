@@ -150,7 +150,7 @@
     font-size: 0.9rem;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color: #6b7280;
+    color: var(--p-label);
   }
 
   .match-grid {
@@ -190,7 +190,7 @@
     letter-spacing: 0.1em;
     opacity: 0.4;
     padding-bottom: 0.5rem;
-    border-bottom: 1px solid #1e2435;
+    border-bottom: 1px solid var(--p-line);
     flex-shrink: 0;
   }
 
@@ -203,8 +203,8 @@
   }
 
   .match {
-    background: #14172040;
-    border: 2px solid #2a2d36;
+    background: var(--p-card);
+    border: 2px solid var(--border-soft);
     border-radius: 10px;
     overflow: hidden;
     min-height: 6rem;
@@ -212,8 +212,8 @@
     flex-direction: column;
   }
 
-  .match.completed  { border-color: #166534; }
-  .match.in-progress{ border-color: #2563eb; }
+  .match.completed  { border-color: var(--done-line); }
+  .match.in-progress{ border-color: var(--live-line); }
   .match.pending    { opacity: 0.35; }
 
   .team {
@@ -221,13 +221,13 @@
     align-items: center;
     justify-content: space-between;
     padding: 0.6rem 1rem;
-    border-bottom: 1px solid #1e243510;
+    border-bottom: 1px solid var(--p-line-faint);
     min-height: 2.75rem;
     gap: 0.75rem;
   }
 
-  .team.winner { background: #14532d40; }
-  .team.winner .name { color: #4ade80; font-weight: 800; }
+  .team.winner { background: var(--win-tint); }
+  .team.winner .name { color: var(--win); font-weight: 800; }
 
   .name {
     font-size: 1.25rem;
@@ -257,7 +257,7 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    border-top: 1px solid #1e2435;
+    border-top: 1px solid var(--p-line);
     padding-top: 1.25rem;
     font-size: 1.2rem;
     flex-shrink: 0;
@@ -272,7 +272,7 @@
   }
 
   .vs     { opacity: 0.4; }
-  .result { color: #4ade80; font-weight: 700; margin-left: 0.5rem; }
+  .result { color: var(--win); font-weight: 700; margin-left: 0.5rem; }
 
   /* ── Right panel (standings) ── */
   .right-panel {
@@ -283,17 +283,4 @@
     flex-direction: column;
     min-height: 0;
   }
-
-  /* Light mode */
-  :global(body.light) h1 { color: #111827; }
-  :global(body.light) h2 { color: #6b7280; }
-  :global(body.light) .round-label { border-bottom-color: #d1d5db; }
-  :global(body.light) .match { background: #ffffff; border-color: #d1d5db; }
-  :global(body.light) .match.completed  { border-color: #16a34a; }
-  :global(body.light) .match.in-progress{ border-color: #2563eb; }
-  :global(body.light) .team { border-bottom-color: #e5e7eb; }
-  :global(body.light) .name { color: #111827; }
-  :global(body.light) .team.winner .name { color: #16a34a; }
-  :global(body.light) .third { border-top-color: #d1d5db; }
-  :global(body.light) .result { color: #16a34a; }
 </style>

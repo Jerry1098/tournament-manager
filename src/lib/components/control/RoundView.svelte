@@ -82,15 +82,15 @@
 
   .match-count {
     font-size: 0.8rem;
-    color: #7a7f8e;
+    color: var(--text-muted);
     display: flex;
     align-items: center;
     gap: 0.5rem;
   }
 
   .done-badge {
-    background: #14532d;
-    color: #86efac;
+    background: var(--ok-bg);
+    color: var(--ok-text);
     border-radius: 4px;
     font-size: 0.7rem;
     font-weight: 700;
@@ -104,10 +104,10 @@
   }
 
   .start-all {
-    background: #1e3a8a;
-    border: 1px solid #2563eb;
+    background: var(--info-bg);
+    border: 1px solid var(--live-line);
     border-radius: 6px;
-    color: #93c5fd;
+    color: var(--info-text);
     cursor: pointer;
     font-size: 0.8rem;
     font-weight: 600;
@@ -115,6 +115,6 @@
     flex-shrink: 0;
   }
 
-  .start-all:hover:not(:disabled) { background: #1d4ed8; color: #fff; }
+  .start-all:hover:not(:disabled) { background: var(--accent-hov); color: var(--on-accent); }
   .start-all:disabled { opacity: 0.4; cursor: not-allowed; }
 </style>

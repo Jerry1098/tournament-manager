@@ -151,45 +151,45 @@
     align-items: center;
     gap: 0.6rem;
     min-width: 13rem;
-    background: #14172040;
-    border: 2px solid #2a2d36;
+    background: var(--p-card);
+    border: 2px solid var(--border-soft);
     border-radius: 14px;
     padding: 1.5rem 1.25rem 1.25rem;
   }
 
   .place.first {
     padding-top: 2.25rem;
-    border-color: #d97706;
-    background: #1c1a10;
+    border-color: var(--gold-line);
+    background: var(--podium-bg);
   }
 
   .medal-ring {
     width: 3.5rem;
     height: 3.5rem;
     border-radius: 50%;
-    border: 3px solid #6b7280;
-    background: #374151;
+    border: 3px solid var(--silver-line);
+    background: var(--silver-bg);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.5rem;
     font-weight: 900;
-    color: #d1d5db;
+    color: var(--silver);
   }
 
   .medal-ring.gold {
-    border-color: #d97706;
-    background: #451a03;
-    color: #fbbf24;
+    border-color: var(--gold-line);
+    background: var(--gold-bg);
+    color: var(--gold-text);
     width: 4rem;
     height: 4rem;
     font-size: 1.75rem;
   }
 
   .medal-ring.bronze {
-    border-color: #92400e;
-    background: #1c0f00;
-    color: #d97706;
+    border-color: var(--bronze-line);
+    background: var(--bronze-bg);
+    color: var(--bronze);
   }
 
   .place-name {
@@ -201,7 +201,7 @@
 
   .place.first .place-name {
     font-size: 1.75rem;
-    color: #fbbf24;
+    color: var(--gold);
   }
 
   .place-label {
@@ -234,61 +234,18 @@
   td {
     padding: 0.5rem 0.75rem;
     text-align: right;
-    border-top: 1px solid #1e2435;
+    border-top: 1px solid var(--p-line);
     font-variant-numeric: tabular-nums;
   }
 
   td.rank { opacity: 0.35; width: 2rem; }
   td.name { text-align: left; font-weight: 700; font-size: 1.1rem; }
   td.muted { opacity: 0.5; }
-  td.pos { color: #4ade80; }
-  td.neg { color: #f87171; }
+  td.pos { color: var(--green); }
+  td.neg { color: var(--red); }
 
-  tr:nth-child(-n+3) td { background: #ffffff06; }
-  tr:nth-child(1) td.name { color: #fbbf24; }
-  tr:nth-child(2) td.name { color: #d1d5db; }
-  tr:nth-child(3) td.name { color: #d97706; }
-
-  /* Light mode */
-  :global(body.light) h1,
-  :global(body.light) h2 { color: #111827; }
-
-  :global(body.light) .place {
-    background: #ffffff;
-    border-color: #d1d5db;
-  }
-
-  :global(body.light) .place.first {
-    background: #fffbeb;
-    border-color: #d97706;
-  }
-
-  :global(body.light) .medal-ring {
-    border-color: #9ca3af;
-    background: #f3f4f6;
-    color: #374151;
-  }
-
-  :global(body.light) .medal-ring.gold {
-    border-color: #d97706;
-    background: #fef3c7;
-    color: #92400e;
-  }
-
-  :global(body.light) .medal-ring.bronze {
-    border-color: #92400e;
-    background: #fef3c7;
-    color: #92400e;
-  }
-
-  :global(body.light) .place-name { color: #111827; }
-  :global(body.light) .place.first .place-name { color: #d97706; }
-
-  :global(body.light) td { border-top-color: #e5e7eb; }
-  :global(body.light) tr:nth-child(-n+3) td { background: rgba(0, 0, 0, 0.03); }
-  :global(body.light) tr:nth-child(1) td.name { color: #d97706; }
-  :global(body.light) tr:nth-child(2) td.name { color: #374151; }
-  :global(body.light) tr:nth-child(3) td.name { color: #92400e; }
-  :global(body.light) td.pos { color: #16a34a; }
-  :global(body.light) td.neg { color: #dc2626; }
+  tr:nth-child(-n+3) td { background: var(--row-tint-soft); }
+  tr:nth-child(1) td.name { color: var(--gold); }
+  tr:nth-child(2) td.name { color: var(--silver); }
+  tr:nth-child(3) td.name { color: var(--bronze); }
 </style>

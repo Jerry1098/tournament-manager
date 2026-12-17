@@ -151,42 +151,42 @@
     align-items: center;
     gap: 0.4rem;
     min-width: 10rem;
-    background: #22252e;
-    border: 1px solid #3a3d4a;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
     border-radius: 10px;
     padding: 1.25rem 1rem 1rem;
   }
 
   .place.first {
     padding-top: 1.75rem;
-    border-color: #92400e;
-    background: #1c1a10;
+    border-color: var(--podium-line);
+    background: var(--podium-bg);
   }
 
   .medal-ring {
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 50%;
-    border: 3px solid #6b7280;
-    background: #374151;
+    border: 3px solid var(--silver-line);
+    background: var(--silver-bg);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.1rem;
     font-weight: 800;
-    color: #d1d5db;
+    color: var(--silver);
   }
 
   .medal-ring.gold {
-    border-color: #d97706;
-    background: #451a03;
-    color: #fbbf24;
+    border-color: var(--gold-line);
+    background: var(--gold-bg);
+    color: var(--gold-text);
   }
 
   .medal-ring.bronze {
-    border-color: #92400e;
-    background: #1c0f00;
-    color: #d97706;
+    border-color: var(--bronze-line);
+    background: var(--bronze-bg);
+    color: var(--bronze);
   }
 
   .place-name {
@@ -225,33 +225,33 @@
   td {
     padding: 0.35rem 0.5rem;
     text-align: right;
-    border-top: 1px solid #2a2d36;
+    border-top: 1px solid var(--border-soft);
   }
 
   td.rank { opacity: 0.4; width: 1.5rem; }
   td.name { text-align: left; font-weight: 500; }
   td.num { font-variant-numeric: tabular-nums; }
   td.muted { opacity: 0.5; }
-  td.pos { color: #4ade80; }
-  td.neg { color: #f87171; }
+  td.pos { color: var(--green); }
+  td.neg { color: var(--red); }
 
-  tr:hover td { background: #2a2d3640; }
+  tr:hover td { background: var(--row-hover); }
 
   .empty { opacity: 0.4; font-size: 0.875rem; }
 
   /* Bracket toggle */
   .bracket-btn {
     align-self: flex-start;
-    background: #2a2d36;
-    border: 1px solid #3a3d4a;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    color: #e9ecef;
+    color: var(--btn-text);
     cursor: pointer;
     font-size: 0.875rem;
     padding: 0.45rem 1.1rem;
   }
 
-  .bracket-btn:hover { background: #32363f; }
+  .bracket-btn:hover { background: var(--bg-input); }
 
   .bracket-section {
     display: flex;
@@ -262,7 +262,7 @@
   .back-btn {
     background: transparent;
     border: none;
-    color: #60a5fa;
+    color: var(--link);
     cursor: pointer;
     font-size: 0.875rem;
     padding: 0;
@@ -270,52 +270,4 @@
   }
 
   .back-btn:hover { text-decoration: underline; }
-
-  /* Light mode */
-  :global(body.light) h2,
-  :global(body.light) h3 { color: #111827; }
-
-  :global(body.light) .place {
-    background: #ffffff;
-    border-color: #d1d5db;
-  }
-
-  :global(body.light) .place.first {
-    background: #fffbeb;
-    border-color: #d97706;
-  }
-
-  :global(body.light) .medal-ring {
-    border-color: #9ca3af;
-    background: #f3f4f6;
-    color: #374151;
-  }
-
-  :global(body.light) .medal-ring.gold {
-    border-color: #d97706;
-    background: #fef3c7;
-    color: #92400e;
-  }
-
-  :global(body.light) .medal-ring.bronze {
-    border-color: #92400e;
-    background: #fef3c7;
-    color: #92400e;
-  }
-
-  :global(body.light) .place-name { color: #111827; }
-
-  :global(body.light) td { border-top-color: #e5e7eb; }
-  :global(body.light) tr:hover td { background: rgba(0, 0, 0, 0.04); }
-  :global(body.light) td.pos { color: #16a34a; }
-  :global(body.light) td.neg { color: #dc2626; }
-
-  :global(body.light) .bracket-btn {
-    background: #f3f4f6;
-    border-color: #d1d5db;
-    color: #111827;
-  }
-
-  :global(body.light) .bracket-btn:hover { background: #e5e7eb; }
-  :global(body.light) .back-btn { color: #2563eb; }
 </style>

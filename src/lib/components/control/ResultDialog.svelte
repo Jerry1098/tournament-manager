@@ -105,7 +105,7 @@
   .backdrop {
     position: fixed;
     inset: 0;
-    background: #00000080;
+    background: var(--backdrop);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -113,8 +113,8 @@
   }
 
   .dialog {
-    background: var(--bg-raised, #1e2028);
-    border: 1px solid var(--border, #3a3d4a);
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
     border-radius: 12px;
     padding: 1.75rem 2rem;
     width: 26rem;
@@ -129,7 +129,7 @@
   .hint {
     margin: -0.25rem 0 0;
     font-size: 0.78rem;
-    color: var(--text-muted, #7a7f8e);
+    color: var(--text-muted);
     text-align: center;
   }
 
@@ -154,12 +154,12 @@
     font-size: 0.9rem;
     font-weight: 600;
     text-align: center;
-    color: var(--text-primary, #f1f3f7);
+    color: var(--text-primary);
   }
 
   .cups-label {
     font-size: 0.68rem;
-    color: var(--text-muted, #7a7f8e);
+    color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
@@ -169,15 +169,15 @@
     text-align: center;
     font-size: 2rem;
     font-weight: 700;
-    background: var(--bg-input, #32363f);
-    border: 2px solid var(--border, #3a3d4a);
+    background: var(--bg-input);
+    border: 2px solid var(--border);
     border-radius: 8px;
-    color: var(--text-primary, #f1f3f7);
+    color: var(--text-primary);
     padding: 0.3rem;
   }
 
-  .cups.is-winner { border-color: #4ade80; color: #4ade80; }
-  .cups:focus { outline: none; border-color: var(--border-focus, #2563eb); }
+  .cups.is-winner { border-color: var(--win); color: var(--win); }
+  .cups:focus { outline: none; border-color: var(--border-focus); }
 
   .vs {
     opacity: 0.4;
@@ -189,7 +189,7 @@
     text-align: center;
     margin: 0;
     font-size: 0.9rem;
-    color: #fbbf24;
+    color: var(--yellow);
     font-weight: 600;
   }
 
@@ -197,12 +197,12 @@
     text-align: center;
     margin: 0;
     font-size: 0.9rem;
-    color: #4ade80;
+    color: var(--win);
   }
 
   .error {
     margin: 0;
-    color: #f87171;
+    color: var(--red);
     font-size: 0.85rem;
     text-align: center;
   }
@@ -214,41 +214,16 @@
   }
 
   button {
-    background: var(--bg-elevated, #2a2d36);
-    border: 1px solid var(--border, #3a3d4a);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    color: var(--text-primary, #e9ecef);
+    color: var(--text-primary);
     cursor: pointer;
     font-size: 0.875rem;
     padding: 0.45rem 1.1rem;
   }
 
   button:disabled { opacity: 0.4; cursor: not-allowed; }
-  button.primary { background: #2563eb; border-color: #1d4ed8; font-weight: 600; }
-  button.primary:not(:disabled):hover { background: #1d4ed8; }
-
-  /* Light mode */
-  :global(body.light) .backdrop { background: #00000050; }
-  :global(body.light) .dialog {
-    background: #ffffff;
-    border-color: #d1d5db;
-  }
-  :global(body.light) h2 { color: #111827; }
-  :global(body.light) .hint { color: #6b7280; }
-  :global(body.light) .team-name { color: #111827; }
-  :global(body.light) .cups-label { color: #6b7280; }
-  :global(body.light) .cups {
-    background: #f3f4f6;
-    border-color: #d1d5db;
-    color: #111827;
-  }
-  :global(body.light) .cups.is-winner { border-color: #16a34a; color: #16a34a; }
-  :global(body.light) .vs { color: #374151; opacity: 0.6; }
-  :global(body.light) .winner { color: #16a34a; }
-  :global(body.light) button {
-    background: #f3f4f6;
-    border-color: #d1d5db;
-    color: #111827;
-  }
-  :global(body.light) button.primary { background: #2563eb; border-color: #1d4ed8; color: #fff; }
+  button.primary { background: var(--accent); border-color: var(--accent-hov); color: var(--on-accent); font-weight: 600; }
+  button.primary:not(:disabled):hover { background: var(--accent-hov); }
 </style>

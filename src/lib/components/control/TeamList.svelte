@@ -82,7 +82,7 @@
   }
 
   .count {
-    background: #2a2d36;
+    background: var(--bg-elevated);
     border-radius: 10px;
     font-size: 0.75rem;
     padding: 0 0.4rem;
@@ -109,7 +109,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #2a2d36;
+    background: var(--bg-elevated);
     border-radius: 6px;
     padding: 0.45rem 0.75rem;
     gap: 0.5rem;
@@ -126,10 +126,10 @@
 
   .edit-input {
     flex: 1;
-    background: #13151a;
-    border: 1px solid #4a5568;
+    background: var(--bg-sunken);
+    border: 1px solid var(--border-strong);
     border-radius: 4px;
-    color: #e9ecef;
+    color: var(--btn-text);
     font-size: 0.95rem;
     padding: 0.15rem 0.4rem;
   }
@@ -137,47 +137,25 @@
   .actions { display: flex; gap: 0.25rem; }
 
   input {
-    background: #2a2d36;
-    border: 1px solid #3a3d4a;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    color: #e9ecef;
+    color: var(--btn-text);
     font-size: 0.875rem;
     padding: 0.4rem 0.65rem;
   }
 
   button {
-    background: #363a48;
-    border: 1px solid #3a3d4a;
+    background: var(--btn-raised);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    color: #e9ecef;
+    color: var(--btn-text);
     cursor: pointer;
     font-size: 0.8rem;
     padding: 0.3rem 0.7rem;
   }
 
   button.icon { padding: 0.25rem 0.5rem; }
-  button.danger { color: #f87171; }
+  button.danger { color: var(--red); }
   button:disabled { opacity: 0.4; cursor: not-allowed; }
-
-  /* Light mode */
-  :global(body.light) .count { background: #e8eaed; color: #374151; }
-  :global(body.light) li { background: #e8eaed; }
-  :global(body.light) li.empty { background: transparent; }
-  :global(body.light) .add-row input {
-    background: var(--bg-input);
-    border-color: var(--border);
-    color: var(--text-primary);
-  }
-  :global(body.light) .edit-input {
-    background: var(--bg-input);
-    border-color: var(--border-focus);
-    color: var(--text-primary);
-  }
-  :global(body.light) .add-row button,
-  :global(body.light) .actions button {
-    background: var(--bg-elevated);
-    border-color: var(--border);
-    color: var(--text-primary);
-  }
-  :global(body.light) .actions button.danger { color: #dc2626; }
 </style>

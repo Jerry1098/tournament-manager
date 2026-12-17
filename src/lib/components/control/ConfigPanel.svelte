@@ -178,7 +178,7 @@
   h2 { margin: 0; font-size: 1.25rem; font-weight: 700; }
 
   fieldset {
-    border: 1px solid var(--border, #3a3d4a);
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 0.9rem 1rem 1rem;
     margin: 0;
@@ -192,7 +192,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.07em;
-    color: var(--text-muted, #7a7f8e);
+    color: var(--text-muted);
     padding: 0 0.4rem;
   }
 
@@ -201,7 +201,7 @@
     flex-direction: column;
     gap: 0.3rem;
     font-size: 0.85rem;
-    color: var(--text-secondary, #b8bcc8);
+    color: var(--text-secondary);
     flex: 1;
   }
 
@@ -209,7 +209,7 @@
 
   .hint {
     font-size: 0.72rem;
-    color: var(--text-muted, #7a7f8e);
+    color: var(--text-muted);
     line-height: 1.3;
   }
 
@@ -224,18 +224,18 @@
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    background: #13151a;
-    border: 1px solid #2a2d36;
+    background: var(--bg-sunken);
+    border: 1px solid var(--border-soft);
     border-radius: 7px;
     padding: 0.6rem 0.9rem;
     font-size: 0.82rem;
     flex-wrap: wrap;
   }
 
-  .formula { color: var(--text-muted, #7a7f8e); font-variant-numeric: tabular-nums; }
-  .arrow   { color: var(--text-muted, #7a7f8e); }
-  .result  { color: var(--text-primary, #f1f3f7); }
-  .result strong { color: #60a5fa; font-size: 1rem; }
+  .formula { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .arrow   { color: var(--text-muted); }
+  .result  { color: var(--text-primary); }
+  .result strong { color: var(--link); font-size: 1rem; }
 
   /* Table list */
   .table-list {
@@ -257,18 +257,18 @@
     background: transparent;
     border: 1px solid transparent;
     border-radius: 5px;
-    color: var(--text-muted, #7a7f8e);
+    color: var(--text-muted);
     cursor: pointer;
     font-size: 0.85rem;
     padding: 0.3rem 0.5rem;
     flex-shrink: 0;
   }
 
-  .icon-btn.danger { color: var(--red, #f87171); }
-  .icon-btn:hover  { background: #2a2d36; }
+  .icon-btn.danger { color: var(--red); }
+  .icon-btn:hover  { background: var(--bg-elevated); }
 
   .empty {
-    color: var(--text-muted, #7a7f8e);
+    color: var(--text-muted);
     font-size: 0.85rem;
     text-align: center;
     padding: 0.5rem;
@@ -276,22 +276,22 @@
 
   .add-btn {
     align-self: flex-start;
-    background: var(--bg-elevated, #2a2d36);
-    border: 1px dashed var(--border, #3a3d4a);
+    background: var(--bg-elevated);
+    border: 1px dashed var(--border);
     border-radius: 6px;
-    color: var(--text-secondary, #b8bcc8);
+    color: var(--text-secondary);
     cursor: pointer;
     font-size: 0.8rem;
     padding: 0.3rem 0.75rem;
   }
 
-  .add-btn:hover { border-style: solid; color: var(--text-primary, #f1f3f7); }
+  .add-btn:hover { border-style: solid; color: var(--text-primary); }
 
   .create-btn {
-    background: var(--accent, #2563eb);
+    background: var(--accent);
     border: none;
     border-radius: 8px;
-    color: #fff;
+    color: var(--on-accent);
     cursor: pointer;
     font-size: 0.95rem;
     font-weight: 700;
@@ -300,13 +300,5 @@
   }
 
   .create-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  .create-btn:hover:not(:disabled) { background: var(--accent-hov, #1d4ed8); }
-
-  /* Light mode */
-  :global(body.light) .calc-preview {
-    background: var(--bg-input, #f0f2f5);
-    border-color: var(--border, #d1d5db);
-  }
-
-  :global(body.light) .icon-btn:hover { background: var(--bg-elevated, #e8eaed); }
+  .create-btn:hover:not(:disabled) { background: var(--accent-hov); }
 </style>

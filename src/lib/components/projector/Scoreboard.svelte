@@ -143,23 +143,16 @@
   td {
     padding: 0.5rem 0.75rem;
     text-align: right;
-    border-top: 1px solid #1e2435;
+    border-top: 1px solid var(--p-line);
     font-variant-numeric: tabular-nums;
   }
 
   td.rank { opacity: 0.35; width: 2rem; }
   td.name { text-align: left; font-weight: 700; font-size: 1.2rem; }
   td.muted { opacity: 0.5; }
-  td.pos { color: #4ade80; }
-  td.neg { color: #f87171; }
+  td.pos { color: var(--green); }
+  td.neg { color: var(--red); }
 
-  tr.top td { background: #ffffff08; }
-  tr.top td.name { color: #fbbf24; }
-
-  /* Light mode */
-  :global(body.light) td { border-top-color: #e5e7eb; }
-  :global(body.light) tr.top td { background: rgba(0,0,0,0.04); }
-  :global(body.light) tr.top td.name { color: #d97706; }
-  :global(body.light) td.pos { color: #16a34a; }
-  :global(body.light) td.neg { color: #dc2626; }
+  tr.top td { background: var(--row-tint); }
+  tr.top td.name { color: var(--gold); }
 </style>

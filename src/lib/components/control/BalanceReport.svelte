@@ -90,14 +90,14 @@
   td {
     padding: 0.3rem 0.5rem;
     text-align: right;
-    border-top: 1px solid #2a2d36;
+    border-top: 1px solid var(--border-soft);
   }
 
   td.name { text-align: left; font-weight: 500; }
   td.num { font-variant-numeric: tabular-nums; }
 
-  tr.warn td { background: #422006; }
-  tr.warn td.name::after { content: ' ⚠'; color: #f59e0b; font-size: 0.7rem; }
+  tr.warn td { background: var(--warn-tint); }
+  tr.warn td.name::after { content: ' ⚠'; color: var(--warn); font-size: 0.7rem; }
 
   .hint {
     margin: 0.4rem 0 0;

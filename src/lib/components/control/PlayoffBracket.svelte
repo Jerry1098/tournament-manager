@@ -106,7 +106,7 @@
     opacity: 0.5;
     text-align: center;
     padding-bottom: 0.25rem;
-    border-bottom: 1px solid #2a2d36;
+    border-bottom: 1px solid var(--border-soft);
   }
 
   .match-col {
@@ -117,8 +117,8 @@
   }
 
   .match-placeholder {
-    background: #22252e;
-    border: 1px solid #3a3d4a;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
     border-radius: 10px;
     min-height: 9.5rem;
     display: flex;
@@ -129,31 +129,15 @@
 
   .tbd {
     font-size: 0.85rem;
-    color: #6b7280;
+    color: var(--text-faint);
   }
 
   .third-place {
-    border-top: 1px solid #2a2d36;
+    border-top: 1px solid var(--border-soft);
     padding-top: 1.25rem;
   }
 
   .third-card {
     max-width: 22rem;
   }
-
-  /* Light mode */
-  :global(body.light) .bracket-wrap h2,
-  :global(body.light) .bracket-wrap h3 { color: #111827; }
-
-  :global(body.light) .round-label {
-    border-bottom-color: #e5e7eb;
-    color: #6b7280;
-  }
-
-  :global(body.light) .match-placeholder {
-    background: #ffffff;
-    border-color: #d1d5db;
-  }
-
-  :global(body.light) .third-place { border-top-color: #e5e7eb; }
 </style>

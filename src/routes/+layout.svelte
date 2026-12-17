@@ -10,17 +10,21 @@
     onDirtyChanged,
   } from '$lib/ipc/events';
   import { tournamentStore, standingsStore, dirtyStore } from '$lib/stores/tournament.svelte';
-  import { themeStore } from '$lib/stores/theme.svelte';
+  import { isDesign, themeStore, type Design } from '$lib/stores/theme.svelte';
 
   let { children } = $props();
 
   $effect(() => {
     document.body.classList.toggle('light', themeStore.value === 'light');
+    document.body.dataset.design = themeStore.design;
   });
 
   onMount(() => {
     const saved = localStorage.getItem('theme');
     if (saved === 'light' || saved === 'dark') themeStore.value = saved;
+    const savedDesign = localStorage.getItem('design');
+    if (isDesign(savedDesign)) themeStore.design = savedDesign;
+    themeStore.snow = localStorage.getItem('snow') === 'on';
 
     getTournament().then((t) => {
       if (t) tournamentStore.value = t;
@@ -35,6 +39,8 @@
         themeStore.value = e.payload;
         localStorage.setItem('theme', e.payload);
       }),
+      listen<Design>('design-changed', (e) => { themeStore.design = e.payload; }),
+      listen<boolean>('snow-changed', (e) => { themeStore.snow = e.payload; }),
     ];
 
     return () => {

@@ -109,7 +109,7 @@
   .empty {
     text-align: center;
     padding: 2.5rem 1rem;
-    border: 1px dashed #3a3d4a;
+    border: 1px dashed var(--border);
     border-radius: 10px;
     display: flex;
     flex-direction: column;
@@ -131,14 +131,14 @@
   .item {
     display: flex;
     align-items: stretch;
-    background: #1e2028;
-    border: 1px solid #2a2d36;
+    background: var(--item-bg);
+    border: 1px solid var(--border-soft);
     border-radius: 8px;
     overflow: hidden;
     transition: border-color 0.15s;
   }
 
-  .item:hover { border-color: #4a5068; }
+  .item:hover { border-color: var(--btn-hover-line); }
 
   .item-main {
     flex: 1;
@@ -154,7 +154,7 @@
     text-align: left;
   }
 
-  .item-main:hover { background: #252830; }
+  .item-main:hover { background: var(--item-hover); }
 
   .name {
     font-weight: 600;
@@ -170,16 +170,16 @@
     padding: 0 0.85rem;
     background: transparent;
     border: none;
-    border-left: 1px solid #2a2d36;
-    color: #6b7280;
+    border-left: 1px solid var(--border-soft);
+    color: var(--text-faint);
     cursor: pointer;
     font-size: 0.8rem;
     transition: background 0.15s, color 0.15s;
   }
 
   .delete-btn:hover {
-    background: #3b1414;
-    color: #f87171;
+    background: var(--danger-tint);
+    color: var(--red);
   }
 
   .delete-btn:disabled {
@@ -188,10 +188,10 @@
   }
 
   button.primary {
-    background: #2563eb;
+    background: var(--accent);
     border: none;
     border-radius: 7px;
-    color: #fff;
+    color: var(--on-accent);
     cursor: pointer;
     font-size: 0.9rem;
     font-weight: 600;
@@ -199,29 +199,5 @@
     white-space: nowrap;
   }
 
-  button.primary:hover { background: #1d4ed8; }
-
-  /* Light mode */
-  :global(body.light) .item {
-    background: #f8f9fb;
-    border-color: #d1d5db;
-  }
-
-  :global(body.light) .item:hover { border-color: #9ca3af; }
-
-  :global(body.light) .item-main:hover { background: #f0f2f5; }
-
-  :global(body.light) .delete-btn {
-    border-left-color: #d1d5db;
-    color: #9ca3af;
-  }
-
-  :global(body.light) .delete-btn:hover {
-    background: #fee2e2;
-    color: #dc2626;
-  }
-
-  :global(body.light) .empty {
-    border-color: #d1d5db;
-  }
+  button.primary:hover { background: var(--accent-hov); }
 </style>

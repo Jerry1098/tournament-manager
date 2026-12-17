@@ -86,21 +86,15 @@
   td {
     padding: 0.35rem 0.5rem;
     text-align: right;
-    border-top: 1px solid #2a2d36;
+    border-top: 1px solid var(--border-soft);
   }
 
   td.rank { opacity: 0.4; width: 1.5rem; }
   td.name { text-align: left; font-weight: 500; }
   td.num { font-variant-numeric: tabular-nums; }
   td.muted { opacity: 0.5; }
-  td.pos { color: #4ade80; }
-  td.neg { color: #f87171; }
+  td.pos { color: var(--green); }
+  td.neg { color: var(--red); }
 
-  tr:hover td { background: #2a2d3640; }
-
-  /* Light mode */
-  :global(body.light) td { border-top-color: #e5e7eb; }
-  :global(body.light) tr:hover td { background: rgba(0,0,0,0.04); }
-  :global(body.light) td.pos { color: #16a34a; }
-  :global(body.light) td.neg { color: #dc2626; }
+  tr:hover td { background: var(--row-hover); }
 </style>

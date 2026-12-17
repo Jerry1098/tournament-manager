@@ -18,6 +18,84 @@
   --yellow:     #fbbf24;
   --red:        #f87171;
   --orange:     #fb923c;
+  --warn:       #f59e0b;
+  --win:        #4ade80;
+  --link:       #60a5fa;
+  --on-accent:  #ffffff;
+
+  /* Surfaces, lines and states */
+  --bar-bg:     #13151a;
+  --bg-sunken:  #13151a;
+  --bg-deep:    #0d0f14;
+  --item-bg:    #1e2028;
+  --item-hover: #252830;
+  --border-soft:  #2a2d36;
+  --border-faint: #2a2d3640;
+  --border-strong:#4a5568;
+  --row-hover:  #2a2d3640;
+  --row-tint:   #ffffff08;
+  --row-tint-soft: #ffffff06;
+  --backdrop:   #00000080;
+  --text-dim:   #9ca3af;
+  --text-faint: #6b7280;
+  --btn-text:   #e9ecef;
+  --btn-raised: #363a48;
+  --btn-hover:  #363a48;
+  --btn-hover-line: #4a4f60;
+  --danger-btn-bg:   #2a2d36;
+  --danger-btn-line: #3a3d4a;
+  --danger-tint: #3b1414;
+  --danger-tint-soft: #3b0d0d60;
+  --urgent-tint: #431a0840;
+  --warn-tint:  #422006;
+  --win-tint:   #14532d40;
+  --info-bg:    #1e3a8a;
+  --info-text:  #93c5fd;
+  --ok-bg:      #14532d;
+  --ok-text:    #86efac;
+  --tab-active-bg:   #1e2a4a;
+  --tab-active-text: #e9ecef;
+  --cta-bg:     #1e2a1e;
+  --live-bg:    #1a1f30;
+  --live-line:  #2563eb;
+  --done-bg:    #141e17;
+  --done-line:  #166534;
+  --done-line-soft: #14532d;
+
+  /* Podium */
+  --gold:       #fbbf24;
+  --gold-text:  #fbbf24;
+  --gold-bg:    #451a03;
+  --gold-line:  #d97706;
+  --silver:     #d1d5db;
+  --silver-bg:  #374151;
+  --silver-line:#6b7280;
+  --bronze:     #d97706;
+  --bronze-bg:  #1c0f00;
+  --bronze-line:#92400e;
+  --podium-bg:  #1c1a10;
+  --podium-line:#92400e;
+
+  /* Projector */
+  --p-text:       #e2e8f0;
+  --p-text-soft:  #d1d5db;
+  --p-score:      #9ca3af;
+  --p-label:      #6b7280;
+  --p-label-soft: #4b5563;
+  --p-faint:      #374151;
+  --p-line:       #1e2435;
+  --p-line-faint: #1e243510;
+  --p-card:       #14172040;
+  --p-live-bg:    #141824;
+  --p-done-bg:    #0d1a10;
+  --p-paused-bg:  #1a150a;
+  --p-paused-line:#78350f;
+  --p-sched-bg:   #0e1220;
+  --p-sched-line: #2a3050;
+  --p-tag-bg:     #1e2130;
+  --p-control:    #1a1c23;
+  --band-h:       0px;
+  --snow:         #ffffff;
 
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
@@ -57,7 +135,7 @@ input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 2px #2563eb28;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--border-focus) 16%, transparent);
 }
 
 /* Custom dropdown arrow — replaces the OS-native one removed by appearance:none */
@@ -71,7 +149,7 @@ select {
 
 /* option elements inside a select */
 select option {
-  background: var(--bg-elevated, #2a2d36);
+  background: var(--bg-elevated);
   color: var(--text-primary);
 }
 
@@ -105,7 +183,7 @@ td {
 }
 
 td:first-child { text-align: left; }
-tr:hover td { background: #ffffff06; }
+tr:hover td { background: var(--row-tint-soft); }
 
 /* ===== Buttons ===== */
 button {
@@ -120,19 +198,19 @@ button {
   transition: background 0.12s, border-color 0.12s;
 }
 
-button:hover:not(:disabled) { background: #363a48; border-color: #4a4f60; }
+button:hover:not(:disabled) { background: var(--btn-hover); border-color: var(--btn-hover-line); }
 button:disabled { cursor: not-allowed; opacity: 0.4; }
 
 button.primary {
   background: var(--accent);
   border-color: var(--accent-hov);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 button.primary:hover:not(:disabled) { background: var(--accent-hov); }
 
 button.danger  { color: var(--red); }
-button.accent  { background: var(--accent); border-color: var(--accent-hov); color: #fff; }
+button.accent  { background: var(--accent); border-color: var(--accent-hov); color: var(--on-accent); }
 
 /* ===== Light mode ===== */
 body.light {
@@ -148,13 +226,364 @@ body.light {
   --text-placeholder: #9ca3af;
   --red:   #dc2626;
   --green: #16a34a;
+  --yellow: #b45309;
+  --orange: #c2410c;
+  --win:   #16a34a;
+  --link:  #2563eb;
+
+  --bar-bg:     #ffffff;
+  --bg-sunken:  #f0f2f5;
+  --bg-deep:    #f0f2f5;
+  --item-bg:    #f8f9fb;
+  --item-hover: #f0f2f5;
+  --border-soft:  #d1d5db;
+  --border-faint: #d1d5db;
+  --border-strong:#d1d5db;
+  --row-hover:  #0000000a;
+  --row-tint:   #0000000a;
+  --row-tint-soft: #00000008;
+  --backdrop:   #00000050;
+  --text-dim:   #6b7280;
+  --text-faint: #9ca3af;
+  --btn-text:   #111827;
+  --btn-raised: #e8eaed;
+  --btn-hover:  #d1d5db;
+  --btn-hover-line: #9ca3af;
+  --danger-btn-bg:   #fee2e2;
+  --danger-btn-line: #fecaca;
+  --danger-tint: #fee2e2;
+  --danger-tint-soft: #fee2e2;
+  --urgent-tint: #ffedd5;
+  --warn-tint:  #fef3c7;
+  --info-bg:    #dbeafe;
+  --info-text:  #1d4ed8;
+  --ok-bg:      #dcfce7;
+  --ok-text:    #166534;
+  --tab-active-bg:   #dbeafe;
+  --tab-active-text: #1e3a8a;
+  --cta-bg:     #f0fdf4;
+  --live-bg:    #eff6ff;
+  --done-bg:    #f0fdf4;
+  --done-line:  #16a34a;
+  --done-line-soft: #16a34a;
+
+  --gold:       #d97706;
+  --gold-text:  #92400e;
+  --gold-bg:    #fef3c7;
+  --silver:     #374151;
+  --silver-bg:  #f3f4f6;
+  --silver-line:#9ca3af;
+  --bronze:     #92400e;
+  --bronze-bg:  #fef3c7;
+  --podium-bg:  #fffbeb;
+  --podium-line:#d97706;
+
+  --p-text:       #111827;
+  --p-text-soft:  #111827;
+  --p-score:      #374151;
+  --p-label-soft: #9ca3af;
+  --p-faint:      #9ca3af;
+  --p-line:       #d1d5db;
+  --p-line-faint: #e5e7eb;
+  --p-card:       #ffffff;
+  --p-live-bg:    #ffffff;
+  --p-done-bg:    #f0fdf4;
+  --p-paused-bg:  #fffbeb;
+  --p-paused-line:#d97706;
+  --p-sched-bg:   #f3f4f6;
+  --p-sched-line: #d1d5db;
+  --p-tag-bg:     #e8eaed;
+  --p-control:    #e8eaed;
+  --snow:         #7f9bb8;
 }
 
 body.light select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%236b7280' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
 }
 
-body.light button:hover:not(:disabled) {
-  background: #d1d5db;
-  border-color: #9ca3af;
+/* ===== Themes =====
+   A theme sets the base palette (dark, then light); the shared block below
+   derives the finer-grained tokens from it. Register the key in theme.svelte.ts. */
+
+/* Selbu: Norwegian two-colour mitten knitting, wool white on evergreen, lingonberry accent */
+body[data-design='selbu'] {
+  --bg-base: #0f1c18;
+  --bg-raised: #172722;
+  --bg-elevated: #20342d;
+  --bg-input: #273d35;
+  --border: #3c564b;
+  --border-soft: #2b4239;
+  --border-focus: #d9637a;
+  --text-primary: #f3efe4;
+  --text-secondary: #d0cfc0;
+  --text-muted: #9fafa4;
+  --text-placeholder: #73857a;
+  --accent: #a3243b;
+  --accent-hov: #8a1c30;
+  --on-accent: #f6f1e6;
+  --link: #eba3ae;
+  --live-line: #d04c63;
+  --live-bg: #2a1d20;
+  --win: #ecd08a;
+  --green: #7fc49a;
+  --yellow: #eec25a;
+  --orange: #f29a52;
+  --red: #ff8a78;
+  --done-bg: #152a20;
+  --done-line: #3f7a59;
+  --info-bg: #5a1b29;
+  --info-text: #f7c9d0;
+  --ok-bg: #1d4a34;
+  --ok-text: #a9dcbc;
+  --btn-hover: #2c463c;
+  --band-bg: #a3243b;
+  --band-ink: #f3efe4;
+  --emblem-ink: #f3efe4;
+  --art-glow-ink: transparent;
+  --band-h: clamp(34px, 5vh, 64px);
+  --band-art: url('/themes/selbu-band.svg');
+  --band-glow: none;
+  --emblem-art: url('/themes/selbu-emblem.svg');
+  --emblem-glow: none;
+}
+
+body.light[data-design='selbu'] {
+  --bg-base: #e9ece6;
+  --bg-raised: #fbfcf8;
+  --bg-elevated: #dde3da;
+  --bg-input: #f3f5f0;
+  --border: #b9c4b8;
+  --border-soft: #cdd5ca;
+  --border-focus: #a3243b;
+  --text-primary: #14261f;
+  --text-secondary: #33473e;
+  --text-muted: #55685e;
+  --text-placeholder: #7b8b81;
+  --accent: #a3243b;
+  --accent-hov: #861b2f;
+  --on-accent: #ffffff;
+  --link: #a3243b;
+  --live-line: #a3243b;
+  --live-bg: #fbf0f0;
+  --win: #17603c;
+  --green: #1b6b45;
+  --yellow: #8a5a00;
+  --orange: #b04309;
+  --red: #c0261c;
+  --done-bg: #e9f3ea;
+  --done-line: #4d8a66;
+  --info-bg: #f3d9dc;
+  --info-text: #861b2f;
+  --ok-bg: #d3e8d8;
+  --ok-text: #17543a;
+  --btn-hover: #cbd5c9;
+  --band-bg: #14261f;
+  --band-ink: #f3f5f0;
+  --emblem-ink: #14261f;
+  --art-glow-ink: transparent;
+}
+
+/* German: Erzgebirge candle arch (Schwibbogen), stained walnut, candlelight, Herrnhut red */
+body[data-design='german'] {
+  --bg-base: #1c1411;
+  --bg-raised: #281d18;
+  --bg-elevated: #352720;
+  --bg-input: #3e2f27;
+  --border: #5a4437;
+  --border-soft: #43322a;
+  --border-focus: #e0a34a;
+  --text-primary: #f7ecdc;
+  --text-secondary: #d9c7b1;
+  --text-muted: #b39d88;
+  --text-placeholder: #857160;
+  --accent: #a82a28;
+  --accent-hov: #8d201f;
+  --on-accent: #fff6ea;
+  --link: #f0bf74;
+  --live-line: #d99a3e;
+  --live-bg: #33251a;
+  --win: #f6c66b;
+  --green: #93bf7c;
+  --yellow: #f2c14e;
+  --orange: #f5935a;
+  --red: #ff8873;
+  --done-bg: #222416;
+  --done-line: #66804a;
+  --info-bg: #55391a;
+  --info-text: #f8d79c;
+  --ok-bg: #35441f;
+  --ok-text: #c3dba4;
+  --btn-hover: #483529;
+  --band-bg: #140d0a;
+  --band-ink: #a8733f;
+  --emblem-ink: #b98450;
+  --art-glow-ink: #ffcf70;
+  --band-h: clamp(34px, 5vh, 64px);
+  --band-art: url('/themes/german-band.svg');
+  --band-glow: url('/themes/german-band-glow.svg');
+  --emblem-art: url('/themes/german-emblem.svg');
+  --emblem-glow: url('/themes/german-emblem-glow.svg');
+}
+
+body.light[data-design='german'] {
+  --bg-base: #efe9e0;
+  --bg-raised: #fdfaf5;
+  --bg-elevated: #e2d8ca;
+  --bg-input: #f6f1e8;
+  --border: #c5b49f;
+  --border-soft: #d6c9b7;
+  --border-focus: #a82a28;
+  --text-primary: #2b1c14;
+  --text-secondary: #4d392c;
+  --text-muted: #6d5646;
+  --text-placeholder: #917b69;
+  --accent: #a82a28;
+  --accent-hov: #8d201f;
+  --on-accent: #ffffff;
+  --link: #a82a28;
+  --live-line: #a82a28;
+  --live-bg: #fcf1ec;
+  --win: #8a4b08;
+  --green: #4b6b25;
+  --yellow: #875800;
+  --orange: #b04309;
+  --red: #c0261c;
+  --done-bg: #f0f2e2;
+  --done-line: #7c9250;
+  --info-bg: #f5ddd6;
+  --info-text: #8d201f;
+  --ok-bg: #dfe8cb;
+  --ok-text: #3e5a1c;
+  --btn-hover: #d3c5b2;
+  --band-bg: #3a251a;
+  --band-ink: #c08a52;
+  --emblem-ink: #6b4226;
+  --art-glow-ink: #e0930f;
+}
+
+/* Classic: unapologetic Santa red, fir green and gold */
+body[data-design='classic'] {
+  --band-h: clamp(34px, 5vh, 64px);
+  --band-art: url('/themes/classic-band.svg');
+  --band-glow: url('/themes/classic-band-glow.svg');
+  --emblem-art: url('/themes/classic-emblem.svg');
+  --emblem-glow: url('/themes/classic-emblem-glow.svg');
+  --bg-base: #470b13;
+  --bg-raised: #5a121b;
+  --bg-elevated: #6b1a24;
+  --bg-input: #741f2a;
+  --border: #94404a;
+  --border-soft: #7a2c36;
+  --border-focus: #f5c542;
+  --text-primary: #fffaf0;
+  --text-secondary: #f3d9cf;
+  --text-muted: #dfb0aa;
+  --text-placeholder: #c08a88;
+  --accent: #1b7a43;
+  --accent-hov: #14633a;
+  --on-accent: #ffffff;
+  --link: #ffd766;
+  --live-line: #f5c542;
+  --live-bg: #123b28;
+  --win: #ffd766;
+  --green: #8fe0ac;
+  --yellow: #ffdc6b;
+  --orange: #ffb47a;
+  --red: #ffb3a6;
+  --done-bg: #17402b;
+  --done-line: #4fa873;
+  --info-bg: #1b5c39;
+  --info-text: #ffe9a8;
+  --ok-bg: #1d6a41;
+  --ok-text: #c9f5d8;
+  --btn-hover: #822b37;
+  --band-bg: #c4161f;
+  --band-ink: #ffffff;
+  --emblem-ink: #2f9e5b;
+  --art-glow-ink: #ffd34d;
+}
+
+body.light[data-design='classic'] {
+  --bg-base: #fdf6f5;
+  --bg-raised: #ffffff;
+  --bg-elevated: #f5e1df;
+  --bg-input: #fff9f8;
+  --border: #dfb9b6;
+  --border-soft: #ecd0cd;
+  --border-focus: #c4161f;
+  --text-primary: #2b0d10;
+  --text-secondary: #54292d;
+  --text-muted: #7d4a4e;
+  --text-placeholder: #9c7073;
+  --accent: #157a3e;
+  --accent-hov: #0f6231;
+  --on-accent: #ffffff;
+  --link: #b3121b;
+  --live-line: #157a3e;
+  --live-bg: #eef8f0;
+  --win: #157a3e;
+  --green: #1a7340;
+  --yellow: #8a5a00;
+  --orange: #b04309;
+  --red: #b3121b;
+  --done-bg: #fdeeee;
+  --done-line: #d9777c;
+  --info-bg: #d6f0de;
+  --info-text: #0f5a2d;
+  --ok-bg: #fadcdc;
+  --ok-text: #9c1018;
+  --btn-hover: #eccbc8;
+  --band-bg: #c4161f;
+  --band-ink: #ffffff;
+  --emblem-ink: #157a3e;
+  --art-glow-ink: #e0a100;
+}
+
+/* Must come after the palettes and match their highest specificity */
+body[data-design]:not([data-design='default']) {
+  --bar-bg: var(--bg-raised);
+  --bg-sunken: var(--bg-input);
+  --bg-deep: var(--bg-base);
+  --item-bg: var(--bg-raised);
+  --item-hover: var(--bg-elevated);
+  --border-faint: var(--border-soft);
+  --border-strong: var(--border);
+  --row-hover: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  --row-tint: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  --row-tint-soft: var(--row-tint);
+  --text-dim: var(--text-muted);
+  --text-faint: var(--text-muted);
+  --btn-text: var(--text-primary);
+  --btn-raised: var(--bg-elevated);
+  --btn-hover-line: var(--text-muted);
+  --danger-btn-bg: var(--bg-raised);
+  --danger-btn-line: var(--border);
+  --danger-tint: color-mix(in srgb, var(--red) 18%, var(--bg-raised));
+  --danger-tint-soft: var(--danger-tint);
+  --urgent-tint: color-mix(in srgb, var(--orange) 14%, transparent);
+  --warn-tint: color-mix(in srgb, var(--warn) 18%, var(--bg-raised));
+  --win-tint: color-mix(in srgb, var(--win) 12%, transparent);
+  --tab-active-bg: var(--info-bg);
+  --tab-active-text: var(--info-text);
+  --cta-bg: var(--done-bg);
+  --done-line-soft: var(--done-line);
+  --gold: var(--win);
+  --podium-bg: color-mix(in srgb, var(--gold-line) 10%, var(--bg-raised));
+  --p-text: var(--text-primary);
+  --p-text-soft: var(--text-primary);
+  --p-score: var(--text-secondary);
+  --p-label: var(--text-muted);
+  --p-label-soft: var(--text-muted);
+  --p-faint: var(--text-muted);
+  --p-line: var(--border-soft);
+  --p-line-faint: var(--border-soft);
+  --p-card: var(--bg-raised);
+  --p-live-bg: var(--live-bg);
+  --p-done-bg: var(--done-bg);
+  --p-paused-bg: color-mix(in srgb, var(--warn) 10%, var(--bg-raised));
+  --p-paused-line: var(--warn);
+  --p-sched-bg: var(--bg-raised);
+  --p-sched-line: var(--border);
+  --p-tag-bg: var(--bg-elevated);
+  --p-control: var(--bg-elevated);
 }

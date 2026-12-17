@@ -109,8 +109,8 @@
 
 <style>
   .card {
-    background: #141824;
-    border: 2px solid #2563eb;
+    background: var(--p-live-bg);
+    border: 2px solid var(--live-line);
     border-radius: 14px;
     padding: 1rem 1.5rem 1.25rem;
     display: flex;
@@ -118,15 +118,15 @@
     gap: 0.6rem;
   }
 
-  .card.completed { border-color: #166534; background: #0f1c12; }
-  .card.paused    { border-color: #78350f; background: #1a150a; }
+  .card.completed { border-color: var(--done-line); background: var(--p-done-bg); }
+  .card.paused    { border-color: var(--p-paused-line); background: var(--p-paused-bg); }
 
   .table-label {
     font-size: 0.72rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color: #6b7280;
+    color: var(--p-label);
   }
 
   .cat { font-weight: 400; opacity: 0.7; }
@@ -144,12 +144,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: #e2e8f0;
+    color: var(--p-text);
     line-height: 1.15;
   }
 
   .team.right   { text-align: right; }
-  .team.winner  { color: #4ade80; }
+  .team.winner  { color: var(--win); }
 
   /* Center column: vs / scores + timer stacked */
   .center-block {
@@ -171,10 +171,10 @@
     font-weight: 900;
     font-variant-numeric: tabular-nums;
     line-height: 1;
-    color: #e2e8f0;
+    color: var(--p-text);
   }
 
-  .score.win { color: #4ade80; }
+  .score.win { color: var(--win); }
   .dash      { font-size: 1.75rem; opacity: 0.3; }
 
   .vs {
@@ -196,11 +196,11 @@
     border-radius: 6px;
   }
 
-  .timer.ok       { color: #4ade80; }
-  .timer.warning  { color: #fbbf24; }
-  .timer.urgent   { color: #fb923c; background: #431a0840; }
-  .timer.overtime { color: #f87171; background: #3b0d0d60; }
-  .timer.neutral  { color: #64748b; }
+  .timer.ok       { color: var(--green); }
+  .timer.warning  { color: var(--yellow); }
+  .timer.urgent   { color: var(--orange); background: var(--urgent-tint); }
+  .timer.overtime { color: var(--red); background: var(--danger-tint-soft); }
+  .timer.neutral  { color: var(--p-label); }
 
   .pause-icon     { font-size: 1.25rem; }
   .overtime-label { font-size: 1.4rem; }
@@ -211,13 +211,4 @@
   }
 
   .blink { animation: blink 1s step-end infinite; }
-
-  /* Light mode */
-  :global(body.light) .card { background: #ffffff; }
-  :global(body.light) .card.completed { background: #f0fdf4; border-color: #16a34a; }
-  :global(body.light) .card.paused { background: #fffbeb; border-color: #d97706; }
-  :global(body.light) .team { color: #111827; }
-  :global(body.light) .score { color: #111827; }
-  :global(body.light) .table-label { color: #6b7280; }
-  :global(body.light) .dash { color: #9ca3af; }
 </style>

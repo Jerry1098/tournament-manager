@@ -205,8 +205,8 @@
 
 <style>
   .card {
-    background: #22252e;
-    border: 1px solid #3a3d4a;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
     border-radius: 10px;
     padding: 0.75rem 1rem;
     display: flex;
@@ -216,8 +216,8 @@
     min-height: 9.5rem;
   }
 
-  .card.in-progress { border-color: #2563eb; background: #1a1f30; }
-  .card.completed   { border-color: #166534; background: #141e17; }
+  .card.in-progress { border-color: var(--live-line); background: var(--live-bg); }
+  .card.completed   { border-color: var(--done-line); background: var(--done-bg); }
   .card.pending     { opacity: 0.5; }
 
   .header {
@@ -235,9 +235,9 @@
     border-radius: 4px;
   }
 
-  .status.scheduled  { background: #2a2d36; color: #9ca3af; }
-  .status.inProgress { background: #1e3a8a; color: #93c5fd; }
-  .status.completed  { background: #14532d; color: #86efac; }
+  .status.scheduled  { background: var(--bg-elevated); color: var(--text-dim); }
+  .status.inProgress { background: var(--info-bg); color: var(--info-text); }
+  .status.completed  { background: var(--ok-bg); color: var(--ok-text); }
 
   .matchup {
     display: flex;
@@ -249,14 +249,14 @@
     flex: 1;
     font-size: 0.95rem;
     font-weight: 600;
-    color: #f1f3f7;
+    color: var(--text-primary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .team.right  { text-align: right; }
-  .team.winner { color: #4ade80; }
+  .team.winner { color: var(--win); }
 
   .score {
     display: flex;
@@ -268,8 +268,8 @@
     flex-shrink: 0;
   }
 
-  .cups { color: #f1f3f7; }
-  .cups.win { color: #4ade80; }
+  .cups { color: var(--text-primary); }
+  .cups.win { color: var(--win); }
   .dash { opacity: 0.35; font-weight: 400; font-size: 0.85rem; }
 
   .timer-row {
@@ -286,30 +286,30 @@
     flex: 1;
   }
 
-  .timer.ok      { color: #4ade80; }
-  .timer.warning { color: #fbbf24; }
-  .timer.urgent  { color: #fb923c; }
-  .timer.overtime{ color: #f87171; }
+  .timer.ok      { color: var(--green); }
+  .timer.warning { color: var(--yellow); }
+  .timer.urgent  { color: var(--orange); }
+  .timer.overtime{ color: var(--red); }
 
   .icon-btn {
-    background: #2a2d36;
-    border: 1px solid #3a3d4a;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
     border-radius: 5px;
-    color: #f1f3f7;
+    color: var(--text-primary);
     cursor: pointer;
     font-size: 0.8rem;
     padding: 0.2rem 0.5rem;
     flex-shrink: 0;
   }
 
-  .icon-btn.muted { color: #7a7f8e; font-size: 0.72rem; }
-  .icon-btn:hover { background: #363a48; }
+  .icon-btn.muted { color: var(--text-muted); font-size: 0.72rem; }
+  .icon-btn:hover { background: var(--btn-hover); }
 
   .time-input {
-    background: #32363f;
-    border: 1px solid #2563eb;
+    background: var(--bg-input);
+    border: 1px solid var(--border-focus);
     border-radius: 5px;
-    color: #f1f3f7;
+    color: var(--text-primary);
     font-size: 0.78rem;
     padding: 0.15rem 0.4rem;
     width: 4rem;
@@ -325,56 +325,21 @@
 
   .tbd {
     font-size: 0.75rem;
-    color: #6b7280;
+    color: var(--text-faint);
     font-style: italic;
   }
 
   button.small {
-    background: #2a2d36;
-    border: 1px solid #3a3d4a;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
     border-radius: 5px;
-    color: #f1f3f7;
+    color: var(--text-primary);
     cursor: pointer;
     font-size: 0.78rem;
     padding: 0.25rem 0.7rem;
   }
 
   button.small:disabled { opacity: 0.35; cursor: not-allowed; }
-  button.small.primary { background: #2563eb; border-color: #1d4ed8; }
-  button.small.primary:hover:not(:disabled) { background: #1d4ed8; }
-
-  /* Light mode */
-  :global(body.light) .card { background: #ffffff; border-color: #d1d5db; }
-  :global(body.light) .card.in-progress { background: #eff6ff; border-color: #2563eb; }
-  :global(body.light) .card.completed   { background: #f0fdf4; border-color: #16a34a; }
-
-  :global(body.light) .status.scheduled  { background: #f3f4f6; color: #6b7280; }
-  :global(body.light) .status.inProgress { background: #dbeafe; color: #1d4ed8; }
-  :global(body.light) .status.completed  { background: #dcfce7; color: #166534; }
-
-  :global(body.light) .team  { color: #111827; }
-  :global(body.light) .cups  { color: #111827; }
-  :global(body.light) .tbd   { color: #9ca3af; }
-
-  :global(body.light) .icon-btn {
-    background: #e8eaed;
-    border-color: #d1d5db;
-    color: #374151;
-  }
-  :global(body.light) .icon-btn:hover { background: #d1d5db; }
-
-  :global(body.light) .time-input {
-    background: var(--bg-input);
-    border-color: var(--border-focus);
-    color: var(--text-primary);
-  }
-
-  :global(body.light) button.small {
-    background: #e8eaed;
-    border-color: #d1d5db;
-    color: #111827;
-  }
-  :global(body.light) button.small:hover:not(:disabled) { background: #d1d5db; }
-  :global(body.light) button.small.primary { background: #2563eb; border-color: #1d4ed8; color: #fff; }
-  :global(body.light) button.small.primary:hover:not(:disabled) { background: #1d4ed8; }
+  button.small.primary { background: var(--accent); border-color: var(--accent-hov); color: var(--on-accent); }
+  button.small.primary:hover:not(:disabled) { background: var(--accent-hov); }
 </style>
